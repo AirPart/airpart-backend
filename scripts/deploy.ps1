@@ -1,22 +1,15 @@
-# Check for Administrator privileges
-if (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Warning "This script requires Administrator privileges. Please run PowerShell as Administrator."
-    Exit
-}
+# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 
-$hostPath = "C:\Windows\System32\drivers\etc\hosts"
-$entry = "126.0.0.1 airpart.local"
+# 1. Run Pre-flight Checks (Docker & Daemon status)
+& .\scripts\check-docker.ps1
+if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
-# Check if the entry already exists in the hosts file
-if (!(Select-String -Path $hostPath -Pattern $entry -Quiet)) {
-    Add-Content -Path $hostPath -Value "`n$entry"
-    Write-Host "Successfully added 'airpart.local' to the hosts file." -ForegroundColor Green
-} else {
-    Write-Host "The 'airpart.local' entry already exists in the hosts file." -ForegroundColor Yellow
-}
+# 2. Setup Hosts File (airpart.local)
+& .\scripts\setup-hosts.ps1
+if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
-# Flush DNS cache
-ipconfig /flushdns
-
-# 2. Run Docker Compose
+# 3. Run Docker Compose
+Write-Host "Starting Docker containers..." -ForegroundColor Cyan
 docker compose up -d --build
+
+Write-Host "Deployment completed successfuly! Access the app at http:airpart.local" -ForegroundColor Cyan
