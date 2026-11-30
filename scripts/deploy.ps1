@@ -1,10 +1,19 @@
 # Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 
-# 1. Run Pre-flight Checks (Docker & Daemon status)
-& .\scripts\check-docker.ps1
+# 1. Pre Checks
+
+# 1-1. Run Pre-flight Checks (Docker & Daemon status)
+& .\scripts\checks\docker.ps1
 if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
-# 2. Setup Hosts File (airpart.local)
+
+# 1-2. Run Pre-flight Checks (Docker & Daemon status)
+& .\scripts\checks\ports.ps1
+if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
+
+# 2. Setup System
+
+# 2-1. Setup Hosts File (airpart.local)
 & .\scripts\setup-hosts.ps1
 if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
