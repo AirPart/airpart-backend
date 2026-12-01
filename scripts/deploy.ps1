@@ -13,14 +13,18 @@ if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
 # 2. Setup System
 
-# 2-1. Setup Hosts File (airpart.local)
+# 2-1 Validate or create .env
+& .\scripts\setup\env.ps1
+if ($LASTEXITCODE -ne 0) { throw "Environment setup failed."}
+
+# 2-2. Setup Hosts File (airpart.local)
 & .\scripts\setup\hosts.ps1
 if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
 docker tag ghcr.io/airpart/airpart-backend:latest ghcr.io/airpart/airpart-backend:rollback 2>$null
 docker tag ghcr.io/airpart/airpart-frontend:latest ghcr.io/airpart/airpart-frontend:rollback 2>$null
 
-# 2-2 Backup from postgres
+# 2-3 Backup from postgres
 & .\scripts\setup\backup.ps1 -Action backup
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Backup failed. Aborting deployment safely."
