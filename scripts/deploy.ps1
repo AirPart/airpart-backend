@@ -40,7 +40,11 @@ try {
     $backendStatus = docker inspect -f '{{.State.Running}}' airpart-backend
     if ($backendStatus -ne "true") { throw "Backend container crashed after startup." }
 
-    Write-Host "Deployment completed successfuly! Access the app at http:airpart.local" -ForegroundColor Cyan
+    & .\scripts\checks\health.ps1
+    if ($LASTEXITCODE -ne 0) { throw "Post-deployment health checks failed." }
+
+    Write-Host "Deployment completed successfuly! Access the app at http://airpart.local" -ForegroundColor Cyan
+    Start-Process "http://airpart.local"
 }
 catch {
     Write-Host "`n[CRITICAL ERROR] Deployment failed: $_" -ForegroundColor Red
