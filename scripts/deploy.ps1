@@ -20,5 +20,7 @@ if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 # 3. Run Docker Compose
 Write-Host "Starting Docker containers..." -ForegroundColor Cyan
 docker compose up -d --build
+# Collenct Statics files in container
+docker compose exec backend python manage.py collectstatic --no-input
 
 Write-Host "Deployment completed successfuly! Access the app at http:airpart.local" -ForegroundColor Cyan
