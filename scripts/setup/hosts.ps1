@@ -6,7 +6,7 @@ if (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]:
 }
 
 $hostPath = "C:\Windows\System32\drivers\etc\hosts"
-$entry = "126.0.0.1 airpart.local"
+$entry = "127.0.0.1 airpart.local"
 
 # Check if the entry already exists in the hosts file
 if (!(Select-String -Path $hostPath -Pattern $entry -Quiet)) {
