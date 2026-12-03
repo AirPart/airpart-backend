@@ -1,5 +1,7 @@
 # Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-
+param (
+    [string]$TargetBranch = ""
+)
 # 1. Pre Checks
 
 # 1-1. Run Pre-flight Checks (Docker & Daemon status)
@@ -12,6 +14,10 @@ if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
 
 # 2. Setup System
+
+# 2-0 Sync Repository with Origin
+& .\scripts\setup\git_sync.ps1 -TargetBranch $TargetBranch
+if ($LASTEXITCODE -ne 0) { throw "Repository synchronization failed."}
 
 # 2-1 Validate or create .env
 & .\scripts\setup\env.ps1
@@ -31,6 +37,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# Main
 try {
     Write-Host "Starting Docker containers..." -ForegroundColor Cyan
     docker compose up -d --build
