@@ -1,20 +1,37 @@
-Write-Host "--- Setup System Hosts ---" -ForegroundColor Cyan
-
-if (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Warning "This script requires Administrator privileges. Please run PowerShell as Administrator."
-    Exit
-}
-
-$hostPath = "C:\Windows\System32\drivers\etc\hosts"
+$hostsPath = "$env:windir\System32\drivers\etc\hosts"
 $entry = "127.0.0.1 airpart.local"
 
-# Check if the entry already exists in the hosts file
-if (!(Select-String -Path $hostPath -Pattern $entry -Quiet)) {
-    Add-Content -Path $hostPath -Value "`n$entry"
-    Write-Host "Successfully added 'airpart.local' to the hosts file." -ForegroundColor Green
-} else {
-    Write-Host "The 'airpart.local' entry already exists in the hosts file." -ForegroundColor Yellow
+# 1. Check if the entry already exists (Read-only check, does NOT require Admin)
+if (Test-Path $hostsPath) {
+    $content = Get-Content -Path $hostsPath -Raw -ErrorAction SilentlyContinue
+    if ($content -match "127\.0\.0\.1\s+airpart\.local") {
+        Write-Host "[OK] Host 'airpart.local' already configured in hosts file." -ForegroundColor Green
+        exit 0
+    }
 }
 
-# Flush DNS cache
-ipconfig /flushdns
+# 2. If missing, check for Administrator privileges
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator
+)
+
+if (-not $isAdmin) {
+    Write-Host "Elevating privileges to add 'airpart.local' to hosts file..." -ForegroundColor Yellow
+    # Trigger Windows UAC popup only for this specific task
+    $script = "Add-Content -Path '$hostsPath' -Value '`n$entry' -Force"
+    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -Command $script" -Wait
+    
+    # Re-verify after elevation attempt
+    $content = Get-Content -Path $hostsPath -Raw -ErrorAction SilentlyContinue
+    if ($content -match "127\.0\.0\.1\s+airpart\.local") {
+        Write-Host "Host 'airpart.local' added successfully." -ForegroundColor Green
+        exit 0
+    } else {
+        Write-Host "WARNING: Could not update hosts file. Please run as Administrator once." -ForegroundColor Red
+        exit 1
+    }
+} else {
+    Add-Content -Path $hostsPath -Value "`n$entry" -Force
+    Write-Host "Host 'airpart.local' added successfully." -ForegroundColor Green
+    exit 0
+}
