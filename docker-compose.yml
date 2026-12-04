@@ -2,6 +2,7 @@ services:
   db:
     container_name: airpart-db
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-airpart}
       POSTGRES_USER: ${POSTGRES_USER:-airpart}
@@ -17,6 +18,7 @@ services:
   backend:
     image: ghcr.io/airpart/airpart-backend:latest
     container_name: airpart-backend
+    restart: unless-stopped
     build: ./backend
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key}
@@ -38,6 +40,7 @@ services:
   frontend:
     image: ghcr.io/airpart/airpart-frontend:latest
     container_name: airpart-frontend
+    restart: unless-stopped
     build:
       context: .
       dockerfile: frontend/Dockerfile
