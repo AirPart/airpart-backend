@@ -4,9 +4,13 @@ param (
 )
 # 1. Pre Checks
 
-# 1-1. Run Pre-flight Checks (Docker & Daemon status)
+# 1-0. Run Pre-flight Checks (Docker & Daemon status)
 & .\scripts\checks\docker.ps1
 if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
+
+# 1-1 Stup docker startup
+& .\scripts\setup\docker_autostart.ps1
+if ($LASTEXITCODE -ne 0) { throw "Setup docker autostart failed."}
 
 
 # 1-2. Run Pre-flight Checks (Docker & Daemon status)
