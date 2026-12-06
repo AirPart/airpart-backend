@@ -1,5 +1,10 @@
-[CmdletBinding()]
-param ()
+<#
+.SYNOPSIS
+    Centralized execution runner for Airpart deployment automation.
+.DESCRIPTION
+    Provides Invoke-DeployStep to standardize execution logging, timestamps,
+    error tracking, and color-coded output across deployment scripts.
+#>
 
 function Invoke-DeployStep {
     [CmdletBinding()]
@@ -13,25 +18,39 @@ function Invoke-DeployStep {
         [switch]$ContinueOnError
     )
 
-    Write-Host "`n>>> [$Description]" -ForegroundColor Cyan
+    $timestamp = Get-Date -Format "HH:mm:ss"
+    Write-Host "`n[$timestamp] >>> [$Description]" -ForegroundColor Cyan
+    
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
     try {
+        # Execute the provided script block with output redirection or error propagation
         & $Action
-        $stepFailed = (-not $?) -or ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE)
+
+        # Check both PowerShell pipeline status ($?) and native app exit code ($LASTEXITCODE)
+        $nativeFailed = ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0)
+        $pipelineFailed = (-not $?)
+
+        if ($nativeFailed -or $pipelineFailed) {
+            $exitCode = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 1 }
+            throw "Step failed with exit code $exitCode."
+        }
+
+        $stopwatch.Stop()
+        $elapsed = $stopwatch.Elapsed.ToString("mm\:ss\.ff")
+        Write-Host "[$timestamp] [OK] Completed '$Description' in $elapsed" -ForegroundColor Green
     }
     catch {
-        Write-Error "Exception thrown while running step '$Description': $_"
-        $stepFailed = $true
-    }
-    
-    if ($stepFailed) {
-        if ($ContinueOnError) {
-            Write-Warning "Step '$Description' reported a non-fatal warning or failure. Continuing..."
-            return $false
-        }
-        Write-Error "Deployment aborted: Step '$Description' failed."
-        exit 1
-    }
+        $stopwatch.Stop()
+        $elapsed = $stopwatch.Elapsed.ToString("mm\:ss\.ff")
+        Write-Host "`n[$timestamp] [ERROR] Failed in $elapsed : $_" -ForegroundColor Red
 
-    return $true
+        if ($ContinueOnError) {
+            Write-Host "[$timestamp] [WARNING] Continuing despite error due to -ContinueOnError flag." -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "[$timestamp] [FATAL] Aborting deployment process." -ForegroundColor Red
+            exit 1
+        }
+    }
 }
