@@ -17,7 +17,6 @@ function Resolve-DockerDesktopPath {
     [CmdletBinding()]
     param ()
 
-    # 1. Search Registry Uninstall keys (handles custom and per-user installs)
     $uninstallRoots = @(
         'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
         'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
@@ -27,7 +26,6 @@ function Resolve-DockerDesktopPath {
     $allEntries = Get-ItemProperty -Path $uninstallRoots -ErrorAction SilentlyContinue
 
     foreach ($entry in $allEntries) {
-        # Safely inspect properties without triggering StrictMode PropertyNotFoundException
         $displayNameProp = $entry.PSObject.Properties['DisplayName']
         $installLocProp = $entry.PSObject.Properties['InstallLocation']
 
@@ -44,7 +42,6 @@ function Resolve-DockerDesktopPath {
         }
     }
 
-    # 2. Known fallback installation paths
     $fallbackCandidates = @(
         (Join-Path -Path $env:LOCALAPPDATA -ChildPath 'Programs\DockerDesktop\Docker Desktop.exe'),
         (Join-Path -Path $env:LOCALAPPDATA -ChildPath 'Programs\Docker\Docker Desktop.exe'),
@@ -88,10 +85,8 @@ function Set-DockerAutostart {
             return $true
         }
 
-        # Idempotently set or update HKCU Run entry (No Admin privilege required)
         Set-ItemProperty -Path $runKeyPath -Name $valueName -Value $expectedValue -Force
-        Write-Host "[SUCCESS] Docker Desktop registered for autostart on user logon: $expectedValue" `
-            -ForegroundColor Green
+        Write-Host "[SUCCESS] Docker Desktop registered for autostart on user logon." -ForegroundColor Green
         return $true
     }
     catch {
@@ -100,4 +95,9 @@ function Set-DockerAutostart {
     }
 }
 
-Set-DockerAutostart
+$autostartSuccess = Set-DockerAutostart
+if (-not $autostartSuccess) {
+    # Non-blocking warning: autostart failure should not kill deploy if Docker is already running
+    Write-Warning "Proceeding deployment without autostart registration."
+}
+exit 0
