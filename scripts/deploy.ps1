@@ -1,47 +1,51 @@
-# Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 param (
     [string]$TargetBranch = ""
 )
+
+$ErrorActionPreference = "stop"
+
 # 1. Pre Checks
 
-# 1-0. Run Pre-flight Checks (Docker & Daemon status)
+# 1-0 Run Pre-flight Checks (Docker & Daemon status)
 & .\scripts\checks\docker.ps1
-if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
+if (-not $? -or $LASTEXITCODE -ne 0) { exit 1 }
 
-# 1-1 Stup docker startup
+# 1-1 Configure Docker Desktop Autostart
 & .\scripts\setup\docker_autostart.ps1
-if ($LASTEXITCODE -ne 0) { throw "Setup docker autostart failed."}
+if (-not $?) { throw "Setup Docker Desktop autostart failed."}
 
-
-# 1-2. Run Pre-flight Checks (Docker & Daemon status)
+# 1-2 Run Network Port Availaility Checks
 & .\scripts\checks\ports.ps1
-if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
+if (-not $? -or $LASTEXITCODE -ne 0) { exit 1 }
 
 # 2. Setup System
 
 # 2-0 Sync Repository with Origin
 & .\scripts\setup\git_sync.ps1 -TargetBranch $TargetBranch
-if ($LASTEXITCODE -ne 0) { throw "Repository synchronization failed."}
+if (-not $?) { throw "Repository synchronization failed."}
 
-# 2-1 Validate or create .env
+# 2-1 Validate or Create Environment (.env)
 & .\scripts\setup\env.ps1
-if ($LASTEXITCODE -ne 0) { throw "Environment setup failed."}
+if (-not $?) { throw "Environment setup failed."}
 
-# 2-2. Setup Hosts File (airpart.local)
+# 2-2. Setup Local Hosts File (airpart.local)
 & .\scripts\setup\hosts.ps1
-if ($LASTEXITCODE -ne 0) { Exit $LASTEXITCODE }
+if (-not $? -or $LASTEXITCODE -ne 0) { exit 1 }
 
+# 3. Backup
+
+# 3-0 Create Rollback Tags for Existing Docker Images
 docker tag ghcr.io/airpart/airpart-backend:latest ghcr.io/airpart/airpart-backend:rollback 2>$null
 docker tag ghcr.io/airpart/airpart-frontend:latest ghcr.io/airpart/airpart-frontend:rollback 2>$null
 
-# 2-3 Backup from postgres
+# 3-1 Pre-Deployment Database Backup
 & .\scripts\setup\backup.ps1 -Action backup
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Backup failed. Aborting deployment safely."
+if (-not $? -or $LASTEXITCODE -ne 0) {
+    Write-Error "Database Backup failed. Aborting deployment safely."
     exit 1
 }
 
-# Main
+# 4. Main Deployment Flow & Verification
 try {
     Write-Host "Starting Docker containers..." -ForegroundColor Cyan
     docker compose up -d --build
