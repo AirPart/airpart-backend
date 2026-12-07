@@ -3,7 +3,7 @@
     Centralized execution runner for Airpart deployment automation.
 .DESCRIPTION
     Provides Invoke-DeployStep to standardize execution logging, timestamps,
-    error tracking, and color-coded output across deployment scripts.
+    duration benchmarking, dry-run simulation, and color-coded statuses.
 #>
 
 function Invoke-DeployStep {
@@ -15,16 +15,23 @@ function Invoke-DeployStep {
         [Parameter(Mandatory = $true)]
         [scriptblock]$Action,
 
-        [switch]$ContinueOnError
+        [switch]$ContinueOnError,
+
+        [switch]$DryRun
     )
 
     $timestamp = Get-Date -Format "HH:mm:ss"
     Write-Host "`n[$timestamp] >>> [$Description]" -ForegroundColor Cyan
     
+    if ($DryRun) {
+        Write-Host "[$timestamp] [DRY-RUN] Skipped execution of '$Description' (simulation mode)." -ForegroundColor Yellow
+        return
+    }
+
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
     try {
-        # Execute the provided script block with output redirection or error propagation
+        # Execute the provided script block
         & $Action
 
         # Check both PowerShell pipeline status ($?) and native app exit code ($LASTEXITCODE)
