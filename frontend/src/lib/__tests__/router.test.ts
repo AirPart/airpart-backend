@@ -16,7 +16,7 @@ describe("Router Module", () => {
 
     expect(pushStateSpy).toHaveBeenCalledWith(null, "", "/dashboard");
     expect(dispatchEventSpy).toHaveBeenCalledTimes(1);
-    const dispatchedEvent = dispatchEventSpy.mock.calls[0][0] as Event;
+    const dispatchedEvent = dispatchEventSpy.mock.calls[0]?.[0] as Event;
     expect(dispatchedEvent.type).toBe("app:routechange");
   });
 

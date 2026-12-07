@@ -2,6 +2,7 @@ services:
   db:
     container_name: airpart-db
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-airpart}
       POSTGRES_USER: ${POSTGRES_USER:-airpart}
@@ -15,8 +16,9 @@ services:
       retries: 10
 
   backend:
-    image: airpart-backend:latest
+    image: ghcr.io/airpart/airpart-backend:latest
     container_name: airpart-backend
+    restart: unless-stopped
     build: ./backend
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key}
@@ -36,18 +38,19 @@ services:
       - static_volume:/app/staticfiles
 
   frontend:
-    image: airpart-frontend:latest
+    image: ghcr.io/airpart/airpart-frontend:latest
     container_name: airpart-frontend
+    restart: unless-stopped
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports:
-      - "8080:80"
+      - "80:80"
     depends_on:
       - backend
     environment:
       - DEBUG=0
-      - DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+      - DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,airpart.local
     volumes:
       - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - static_volume:/usr/share/nginx/html/static:ro
