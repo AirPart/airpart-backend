@@ -6,6 +6,7 @@ export interface HttpRequestInit {
   method?: HttpMethod;
   body?: unknown;
   accessToken?: string | null;
+  credentials?: RequestCredentials;
   signal?: AbortSignal;
 }
 
@@ -46,7 +47,13 @@ export async function httpRequest<T>(
   path: string,
   init: HttpRequestInit = {},
 ): Promise<T> {
-  const { method = "GET", body, accessToken, signal } = init;
+  const {
+    method = "GET",
+    body,
+    accessToken,
+    credentials = "same-origin",
+    signal,
+  } = init;
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -55,6 +62,7 @@ export async function httpRequest<T>(
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers,
+    credentials,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
