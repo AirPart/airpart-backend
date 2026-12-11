@@ -45,17 +45,17 @@ Files beginning with `_` are not records. `_TEMPLATE.md` is the template.
 Status is one of **Proposed**, **Accepted**, **Rejected**, or
 **Superseded by ADR-NNNN**.
 
-| ID   | Title                                                    | Status   | Date       | File                                                                                                   |
-| ---- | -------------------------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| 0000 | Record architecture decisions                            | Accepted | 2026-11-16 | [`0000-example.md`](./0000-example.md)                                                                 |
-| 0001 | Auth and RBAC stack                                      | Accepted | 2026-11-15 | [`0001-auth-rbac-stack.md`](./0001-auth-rbac-stack.md)                                                 |
-| 0002 | Database Engine                                          | Proposed | 2026-11-15 | [`0002-database-engine.md`](./0002-database-engine.md)                                                 |
-| 0003 | Define Auth and RBAC Persistance Schema                  | Proposed | 2026-11-17 | [`0003-auth-persistence-schema.md`](./0003-auth-persistence-schema.md)                                 |
-| 0004 | Adopt Monorepo Layout with Shared API Types              | Proposed | 2026-11-18 | [`0004-monorepo-and-shared-types-architecture.md`](./0004-monorepo-and-shared-types-architecture.md)   |
-| 0005 | Frontend Serving And Container Topology                  | Proposed | 2026-11-20 | [`0005-frontend-serving-and-container-topology.md`](./0005-frontend-serving-and-container-topology.md) |
-| 0006 | Auth audit log and retention                             | Accepted | 2026-11-21 | [`0006-auth-audit-log-and-retention.md`](./0006-auth-audit-log-and-retention.md)                       |
-| 0007 | Adopt Vitest and React Testing Library                   | Proposed | 2026-11-26 | [`0007-adopt-vitest-and-react-testing-library.md`](./0007-adopt-vitest-and-react-testing-library.md)   |
-| 0009 | RBAC Domain Service Enforcement and Invalidation Caching | Accepted | 2026-12-11 | [`0009-rbac-service-enforcement-and-caching.md`](./0009-rbac-service-enforcement-and-caching.md)       |
+| ID   | Title                                       | Status   | Date       | File                                                                                                   |
+| ---- | ------------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| 0000 | Record architecture decisions               | Accepted | 2026-11-16 | [`0000-example.md`](./0000-example.md)                                                                 |
+| 0001 | Auth and RBAC stack                         | Accepted | 2026-11-15 | [`0001-auth-rbac-stack.md`](./0001-auth-rbac-stack.md)                                                 |
+| 0002 | Database Engine                             | Proposed | 2026-11-15 | [`0002-database-engine.md`](./0002-database-engine.md)                                                 |
+| 0003 | Define Auth and RBAC Persistance Schema     | Proposed | 2026-11-17 | [`0003-auth-persistence-schema.md`](./0003-auth-persistence-schema.md)                                 |
+| 0004 | Adopt Monorepo Layout with Shared API Types | Proposed | 2026-11-18 | [`0004-monorepo-and-shared-types-architecture.md`](./0004-monorepo-and-shared-types-architecture.md)   |
+| 0005 | Frontend Serving And Container Topology     | Proposed | 2026-11-20 | [`0005-frontend-serving-and-container-topology.md`](./0005-frontend-serving-and-container-topology.md) |
+| 0006 | Auth audit log and retention                | Accepted | 2026-11-21 | [`0006-auth-audit-log-and-retention.md`](./0006-auth-audit-log-and-retention.md)                       |
+| 0007 | Adopt Vitest and React Testing Library      | Proposed | 2026-11-26 | [`0007-adopt-vitest-and-react-testing-library.md`](./0007-adopt-vitest-and-react-testing-library.md)   |
+| 0008 | JWT Token Lifecycle, Rotation, and Rate Limiting | Accepted | 2026-12-08 | [`0008-jwt-token-lifecycle-and-rotation.md`](./0008-jwt-token-lifecycle-and-rotation.md) |
 
 > Update this table in the same commit that adds or changes a record. An index
 > that lags behind is worse than no index.

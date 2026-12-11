@@ -43,3 +43,28 @@ def test_refresh_returns_new_access_token(api_client, alice):
 
     assert response.status_code == 200
     assert "access" in response.data
+
+def test_refresh_rotates_and_blacklists_previous_token(api_client, alice):
+    initial_refresh = login(api_client, "alice").data["refresh"]
+
+    response = api_client.post(
+        "/api/auth/refresh", {"refresh": initial_refresh}, format="json"
+    )
+    assert response.status_code == 200
+    assert "access" in response.data
+    assert "refresh" in response.data
+    assert response.data["refresh"] != initial_refresh
+
+    replay_response = api_client.post(
+        "/api/auth/refresh", {"refresh": initial_refresh}, format="json"
+    )
+    assert replay_response.status_code == 401
+
+
+def test_login_rate_limiting_enforces_five_requests_per_minute(api_client, alice):
+    for _ in range(5):
+        resp = login(api_client, "alice", password="wrong-password")
+        assert resp.status_code == 401
+
+    throttled_resp = login(api_client, "alice", password="wrong-password")
+    assert throttled_resp.status_code == 429
