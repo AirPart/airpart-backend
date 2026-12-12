@@ -5,6 +5,7 @@ from app.accounts.serializers import (
 )
 from app.accounts.services.audit import record_auth_event
 from app.authz.permissions import CasbinPermission
+from app.authz.services.enforcement import PermissionEnforcementService
 from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -32,12 +33,16 @@ class RefreshView(TokenRefreshView):
 def me(request):
     """GET /api/me -> the current user."""
     user = request.user
+    permissions = sorted(
+        PermissionEnforcementService().get_user_permissions(user)
+    )
     return Response(
         {
             "id": user.id,
             "username": user.username,
             "email": user.email,
             "role": user.role,
+            "permissions": permissions,
             "domain": user.domain,
             "is_superuser": user.is_superuser,
         }

@@ -131,3 +131,22 @@ def test_require_permission_decorator_blocks_and_allows(authz_setup):
     response = view(request)
     assert response.status_code == status.HTTP_201_CREATED
     assert response.data == {"status": "created"}
+
+@pytest.mark.django_db
+def test_superuser_gets_all_active_permission_codes(authz_setup):
+    inactive_permission = Permission.objects.create(
+        code="parts:deleted",
+        name="Deleted Permission",
+    )
+    inactive_permission.soft_delete()
+
+    superuser = User.objects.create_superuser(
+        username="super_mechanic",
+        email="super@airpart.local",
+        password="secretpassword123",
+    )
+
+    assert authz_setup["service"].get_user_permissions(superuser) == {
+        "parts:view",
+        "parts:create",
+    }

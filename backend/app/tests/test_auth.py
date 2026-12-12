@@ -1,4 +1,5 @@
 import pytest
+from  app.authz.models import Permission, Role, RolePermission, UserRole
 
 from .conftest import PASSWORD, login
 
@@ -25,6 +26,15 @@ def test_me_requires_authentication(api_client):
 
 
 def test_me_returns_current_user(api_client, alice):
+
+    role = Role.objects.create(name="TEST_PARTS_READER")
+    permission = Permission.objects.create(
+        code="parts:read",
+        name="Read Parts",
+    )
+    RolePermission.objects.create(role=role, permission=permission)
+    UserRole.objects.create(user=alice, role=role)
+
     token = login(api_client, "alice").data["access"]
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
 
@@ -34,6 +44,10 @@ def test_me_returns_current_user(api_client, alice):
     assert response.data["username"] == "alice"
     assert response.data["role"] == "sales"
     assert response.data["domain"] == "branch_tehran"
+    assert "permissions" in response.data
+    assert isinstance(response.data["permissions"], list)
+    assert response.data["permissions"] == ["parts:read"]
+
 
 
 def test_refresh_returns_new_access_token(api_client, alice):
