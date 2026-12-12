@@ -9,6 +9,7 @@ export interface UserDto {
   role: UserRole;
   domain: string;
   is_superuser: boolean;
+  permissions: string[];
 }
 
 export interface LoginRequestDto {
