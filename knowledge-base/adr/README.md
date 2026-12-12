@@ -56,6 +56,9 @@ Status is one of **Proposed**, **Accepted**, **Rejected**, or
 | 0006 | Auth audit log and retention                | Accepted | 2026-11-21 | [`0006-auth-audit-log-and-retention.md`](./0006-auth-audit-log-and-retention.md)                       |
 | 0007 | Adopt Vitest and React Testing Library      | Proposed | 2026-11-26 | [`0007-adopt-vitest-and-react-testing-library.md`](./0007-adopt-vitest-and-react-testing-library.md)   |
 | 0008 | JWT Token Lifecycle, Rotation, and Rate Limiting | Accepted | 2026-12-08 | [`0008-jwt-token-lifecycle-and-rotation.md`](./0008-jwt-token-lifecycle-and-rotation.md) |
+| 0009 | RBAC Domain Service Enforcement and Invalidation Caching | Accepted | 2026-12-10 | [`0009-rbac-service-enforcement-and-caching.md`](0009-rbac-service-enforcement-and-caching.md) |
+| 0010 | Frontend Authorization Contract, Permission Hook, and Route Guards | Accepted | 2026-12-12 | [`0010-frontend-authorization-contract-and-route-guards.md`](0010-frontend-authorization-contract-and-route-guards.md) |
+
 
 > Update this table in the same commit that adds or changes a record. An index
 > that lags behind is worse than no index.
