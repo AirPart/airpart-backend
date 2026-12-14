@@ -19,12 +19,10 @@ describe("App Root Guard Routing", () => {
     id: 1,
     username: "pilot_tech",
     email: "tech@airpart.internal",
-    role: "staff",
+    role: "admin",
+    domain: "tehran-branch",
     permissions: ["security.manage_settings"],
-    is_active: true,
-    is_staff: true,
     is_superuser: false,
-    date_joined: new Date().toISOString(),
   };
 
   beforeEach(() => {
@@ -37,7 +35,6 @@ describe("App Root Guard Routing", () => {
       user: null,
       login: vi.fn(),
       logout: vi.fn(),
-      refreshUser: vi.fn(),
     });
     vi.mocked(RouterModule.usePathname).mockReturnValue("/");
 
@@ -52,7 +49,6 @@ describe("App Root Guard Routing", () => {
       user: null,
       login: vi.fn(),
       logout: vi.fn(),
-      refreshUser: vi.fn(),
     });
     vi.mocked(RouterModule.usePathname).mockReturnValue("/");
 
@@ -68,7 +64,6 @@ describe("App Root Guard Routing", () => {
       user: mockUser,
       login: vi.fn(),
       logout: vi.fn(),
-      refreshUser: vi.fn(),
     });
     vi.mocked(RouterModule.usePathname).mockReturnValue("/settings/security");
 
@@ -89,7 +84,6 @@ describe("App Root Guard Routing", () => {
       },
       login: vi.fn(),
       logout: vi.fn(),
-      refreshUser: vi.fn(),
     });
     vi.mocked(RouterModule.usePathname).mockReturnValue("/settings/security");
 
