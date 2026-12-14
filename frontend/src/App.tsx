@@ -3,13 +3,14 @@ import { useAuth } from "./features/auth/AuthContext";
 import { usePathname } from "./lib/router";
 import { DashboardPage } from "./pages/DashboardPage";
 import { SecuritySettingsPage } from "./pages/SecuritySettingsPage";
+import { ProtectedRoute } from "./features/auth/ProtectedRoute";
 
 export function App() {
   const { status } = useAuth();
   const pathname = usePathname();
 
   if (status === "loading") {
-    return <main className="centered">در حال بارگذاری…</main>;
+    return <main role="status" className="centered">در حال بارگذاری…</main>;
   }
 
   if (status === "anonymous") {
@@ -17,8 +18,20 @@ export function App() {
   }
 
   if (pathname === "/settings/security") {
-    return <SecuritySettingsPage />;
+    return (
+      <ProtectedRoute
+      permission="security.manage_settings"
+      unauthenticatedRedirectTo="/login"
+      redirectTo="/"
+      >
+        <SecuritySettingsPage />;
+      </ProtectedRoute>
+    );
   }
 
-  return <DashboardPage />;
+  return (
+    <ProtectedRoute unauthenticatedRedirectTo="/login">
+      <DashboardPage />;
+    </ProtectedRoute>
+  )
 }
