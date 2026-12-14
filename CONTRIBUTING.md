@@ -2,24 +2,43 @@
 
 ## Before you write code
 
-If the change involves a non-obvious choice — a library, a schema, a
-third-party service, a data model — write an ADR first.
+### Architecture Decision Records (ADRs)
 
-1. Copy [`knowledge-base/adr/_TEMPLATE.md`](knowledge-base/adr/_TEMPLATE.md)
-   to `knowledge-base/adr/NNNN-kebab-case-title.md`, using the next free number
-   from the index.
-2. Commit the record **before** the implementation, in its own commit.
-3. Add the row to the [ADR index](knowledge-base/README.md#adr-index).
+Before writing code for non-trivial changes (e.g., choosing a library, modifying database schemas, integrating third-party services, or altering system patterns), do **not** immediately create a new ADR. Always assess existing architectural decisions first to maintain consistency across the codebase.
 
-Naming, statuses and the full set of rules are documented in
-[`knowledge-base/README.md`](knowledge-base/README.md).
+#### Decision Flow
+
+1. **Review existing ADRs:** Check `knowledge-base/README.md#adr-index` to see if an ADR already addresses your topic or domain.
+2. **Path A — Aligned with an existing ADR:**
+   - If your change refines, expands, or updates an existing decision, do **not** create a new file.
+   - Propose the update directly to the existing ADR file (`knowledge-base/adr/NNNN-topic.md`) under a new revision section (e.g., `## Amendments / Updates [Date/Issue]`).
+   - Commit the ADR update first or alongside your PR.
+3. **Path B — Introduces a fundamentally new decision:**
+   - If no existing ADR covers the approach or if a previous decision is being superseded:
+     1. Copy `knowledge-base/adr/_TEMPLATE.md` to `knowledge-base/adr/NNNN-kebab-case-title.md` (use the next sequential free number).
+     2. If superseding an older ADR, update the older ADR's status to `Superseded by NNNN`.
+     3. Commit the new ADR record in a dedicated commit **before** beginning feature implementation.
+     4. Append the new ADR entry to the index table in `knowledge-base/README.md#adr-index`.
+
+> Detailed naming conventions, lifecycle statuses (Proposed, Accepted, Superseded), and review policies are documented in `knowledge-base/README.md`.
 
 ## Code style
+
+### Design Patterns & Software Architecture
 
 We follow strict Clean Code principles to ensure maximum readability, maintainbility, and modularity across the codebase:
 
 - **File length:** Sourece code files must not exceed **400 lines**. As a rule of thumb, strive to keep files between **100 and 200 lines**, depending on the class, module, or responsibility boundaries. Smaller files are easier to reason about, test, and refactor.
 - **Line Width:** The maximum width of any line of code or documentation must not exceed **120 characters**. Configure your editor or formatter (e.g., Prettier, Black, EditorConfig) accordingly to wrap or break lines cleanly.
+
+All codebase additions and refactors must strictly respect established software engineering patterns to ensure maintainability, testability, and separation of concerns.
+
+* **New Features (Architectural Implementation):**
+  * When introducing a new capability, you must adopt an appropriate, standard design pattern (e.g., *Service Layer*, *Strategy*, *Factory*, *Observer*, or *Repository pattern* where applicable in Django).
+  * Explicitly justify your architectural choice in the PR description: Explain which pattern was implemented, the problem it solves, and why it is well-suited for this domain entity.
+* **Modifications / Enhancements (Pattern Evolution):**
+  * When modifying an existing feature, do not bypass or break the underlying design pattern.
+  * You must document in your PR description how your modification fits into and extends the existing pattern (e.g., adding a new concrete implementation in a Strategy setup, or registering a new sub-service without violating the Open/Closed Principle - OCP).
 
 ## Branches
 
@@ -38,6 +57,28 @@ Conventional Commits, with the issue referenced in the footer:
 Refs: #NN
 `Closes: #NN` only when the change genuinely completes the issue.
 ```
+
+### Atomic Commits & File Grouping
+
+Commits must be **atomic**, meaning each commit must represent a single, focused, and cohesive logical change. Avoid monolithic or cluttered commits that group unrelated files together.
+
+* **Single Responsibility per Commit:** Only stage and commit files that are directly related to the same operational context.
+* **Separation of Concerns:** 
+  - If a task touches multiple components (e.g., modifying a database model, updating a presentation/UI view, and altering project configurations), split them into separate commits.
+  - Do **not** commit disparate files in a single sweep (avoid blind `git add .`).
+* **Multi-file Commits:** Grouping multiple files in one commit is **only** permitted if they are strictly interdependent and part of the same logical unit (e.g., a Django model change along with its generated migration and corresponding unit test). Otherwise, separate them into dedicated commits with distinct commit messages.
+
+
+## Pull Requests (PRs)
+
+To keep code reviews effective, maintain high code quality, and prevent merge conflicts, we strictly practice **Micro-PRs**. 
+
+* **File Limit Constraint:** A single Pull Request must **not modify more than 3 files** (excluding auto-generated lock files if explicitly required).
+* **Decomposing Large Tasks:**
+  - If a feature or task spans across more than 3 files, you must break the task down into smaller, incremental, and logically independent chunks.
+  - Each smaller PR must deliver a functional, tested slice of work that does not break the application (e.g., PR 1: Model & Migration, PR 2: Service/Repository Layer, PR 3: Views/Serializers).
+  - Open a PR for each verified chunk, get it reviewed and merged, and only then proceed to the subsequent chunk.
+* **Review Readiness:** Every PR must adhere to the Definition of Done (DoD) before being requested for review.
 
 ## Definition of done
 
