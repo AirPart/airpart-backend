@@ -1,6 +1,6 @@
 // packages/api-types/src/index.ts
 
-export type UserRole = "admin" | "sales" | "hr" | "finance";
+export type UserRole = "admin" | "sales" | "hr" | "finance" | "warehouse";
 
 export interface UserDto {
   id: number;

@@ -4,6 +4,8 @@ import { usePathname } from "./lib/router";
 import { DashboardPage } from "./pages/DashboardPage";
 import { SecuritySettingsPage } from "./pages/SecuritySettingsPage";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
+import { InventoryPage } from "./features/inventory/InventoryPage";
+import { SalesInvoicePage } from "./features/sales/SalesInvoicePage";
 
 export function App() {
   const { status } = useAuth();
@@ -25,6 +27,30 @@ export function App() {
       redirectTo="/"
       >
         <SecuritySettingsPage />;
+      </ProtectedRoute>
+    );
+  }
+
+  if (pathname === "/inventory") {
+    return (
+      <ProtectedRoute
+        permission="inventory:view"
+        unauthenticatedRedirectTo="/login"
+        redirectTo="/"
+      >
+        <InventoryPage />
+      </ProtectedRoute>
+    );
+  }
+
+  if (pathname === "/sales/invoices") {
+    return (
+      <ProtectedRoute
+        permission="sales:manage"
+        unauthenticatedRedirectTo="/login"
+        redirectTo="/"
+      >
+        <SalesInvoicePage />
       </ProtectedRoute>
     );
   }
