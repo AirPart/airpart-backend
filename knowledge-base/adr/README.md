@@ -58,6 +58,7 @@ Status is one of **Proposed**, **Accepted**, **Rejected**, or
 | 0008 | JWT Token Lifecycle, Rotation, and Rate Limiting | Accepted | 2026-12-08 | [`0008-jwt-token-lifecycle-and-rotation.md`](./0008-jwt-token-lifecycle-and-rotation.md) |
 | 0009 | RBAC Domain Service Enforcement and Invalidation Caching | Accepted | 2026-12-10 | [`0009-rbac-service-enforcement-and-caching.md`](0009-rbac-service-enforcement-and-caching.md) |
 | 0010 | Frontend Authorization Contract, Permission Hook, and Route Guards | Accepted | 2026-12-12 | [`0010-frontend-authorization-contract-and-route-guards.md`](0010-frontend-authorization-contract-and-route-guards.md) |
+| 0011 | RBAC Permission Code Inventory, Shared Types, and Drift Detection | Accepted | 2026-12-15 | [`0011-rbac-permission-code-inventory-and-drift-detection.md`](./0011-rbac-permission-code-inventory-and-drift-detection.md) |
 
 
 > Update this table in the same commit that adds or changes a record. An index
