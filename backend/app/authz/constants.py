@@ -1,0 +1,25 @@
+"""Canonical RBAC permission definitions for AirPart ERP (Release 1)."""
+
+from enum import StrEnum
+
+
+class PermissionCode(StrEnum):
+    """Core domain permission codes enforced across backend and frontend."""
+
+    # Aircraft & Helicopter Parts Management
+    PARTS_READ = "parts:read"
+    PARTS_CREATE = "parts:create"
+    PARTS_UPDATE = "parts:update"
+    PARTS_DELETE = "parts:delete"
+
+    # Warehouse Inventory
+    INVENTORY_VIEW = "inventory:view"
+    INVENTORY_MANAGE = "inventory:manage"
+
+    # Sales Operations
+    SALES_MANAGE = "sales:manage"
+
+    @classmethod
+    def values(cls) -> list[str]:
+        """Return list of all registered permission code strings for Release 1."""
+        return [item.value for item in cls]
