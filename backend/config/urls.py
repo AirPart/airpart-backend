@@ -12,5 +12,5 @@ urlpatterns = [
         serve,
         {"document_root": str(settings.STATIC_ROOT)},
     ),
+    path("api/authz/", include("app.authz.urls")),
 ]
-
