@@ -1,6 +1,18 @@
 // packages/api-types/src/index.ts
 
-export type UserRole = "admin" | "sales" | "hr" | "finance" | "warehouse";
+export type UserRole = "admin" | "sales" | "warehouse";
+
+export const PERMISSION_CODES = [
+  "parts:read",
+  "parts:create",
+  "parts:update",
+  "parts:delete",
+  "inventory:view",
+  "inventory:manage",
+  "sales:manage",
+] as const;
+
+export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
 export interface UserDto {
   id: number;
@@ -9,7 +21,7 @@ export interface UserDto {
   role: UserRole;
   domain: string;
   is_superuser: boolean;
-  permissions: string[];
+  permissions: PermissionCode[];
 }
 
 export interface LoginRequestDto {
