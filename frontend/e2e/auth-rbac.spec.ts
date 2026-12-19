@@ -39,6 +39,9 @@ test.describe("authentication and RBAC UI", () => {
 
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(
+      page.getByRole("heading", { name: "داشبورد عملیات هوایی" }),
+    ).toBeVisible();
 
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
