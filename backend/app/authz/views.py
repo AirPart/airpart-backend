@@ -40,7 +40,7 @@ class AssignRoleAPIView(APIView):
 
         Args:
             request: HTTP request
-            user_id: UUID of the target user
+            user_id: Primary key of the target user
             format: Optional format suffix
 
         Returns:
@@ -58,6 +58,7 @@ class AssignRoleAPIView(APIView):
                 target_user_id=str(user_id),
                 role_name=role_name,
                 assigned_by=request.user,
+                request=request,
             )
         except ValidationError as e:
             return Response({"detail": e.messages}, status=status.HTTP_400_BAD_REQUEST)

@@ -12,13 +12,13 @@ deliberately not covered. Companion to
 | `login_success` | `audit_session_login_success` receiver        | `app/accounts/signals.py`     | Django admin / any `django.contrib.auth.login()` call.                              |
 | `login_failed`  | `AuditedTokenObtainPairSerializer.validate()` | `app/accounts/serializers.py` | JWT path. Written immediately.                                                      |
 | `login_failed`  | `audit_login_failure` receiver                | `app/accounts/signals.py`     | Fires for both paths; skips `/api/auth/login` to avoid a duplicate row.             |
+| `role_assigned` | `RoleAssignmentService.assign_role_to_user()` | `app/authz/services/role_service.py` | `POST /api/authz/users/{id}/roles/`. Written only when a new `UserRole` row is created. |
 
 ## Not recorded (and why)
 
 | Event              | Reason                                                           | Tracking |
 | ------------------ | ---------------------------------------------------------------- | -------- |
 | `password_changed` | `POST /api/auth/change-password`                                 | #114     |
-| `role_assigned`    | No runtime role-assignment path; role source of truth unresolved | #115     |
 
 ### `password_changed`
 

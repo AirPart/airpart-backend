@@ -73,7 +73,8 @@ def record_auth_event(
     event_type: str,
     request=None,
     user=None,
-    **metadata,
+    metadata: dict | None = None,
+    **extra_metadata,
 ) -> AuthAuditLog | None:
     """Persist one audit event. Never raises; returns None on failure."""
     try:
@@ -85,12 +86,14 @@ def record_auth_event(
                 if candidate is not None and candidate.is_authenticated:
                     user = candidate
 
+        merged_metadata = {**(metadata or {}), **extra_metadata}
+
         return AuthAuditLog.objects.create(
             event_type=event_type,
             user=user,
             ip_address=ip_address,
             user_agent=user_agent or None,
-            metadata=_build_metadata(metadata),
+            metadata=_build_metadata(merged_metadata),
         )
     except Exception:
         logger.exception("Failed to record auth audit event %r", event_type)
