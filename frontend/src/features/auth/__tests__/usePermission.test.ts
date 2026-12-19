@@ -40,7 +40,7 @@ describe("usePermission Hook", () => {
     expect(result.current.hasPermission("parts:read")).toBe(true);
     expect(result.current.hasPermission("parts:create")).toBe(true);
     expect(result.current.hasPermission("parts:update")).toBe(false);
-    expect(result.current.hasPermission("missing:permission")).toBe(false);
+    expect(result.current.hasPermission("parts:delete")).toBe(false);
   });
 
   it("returns false when the user has an empty permissions list", () => {
@@ -89,7 +89,7 @@ describe("usePermission Hook", () => {
 
   it("checks whether the user has any requested permission", () => {
     mockUseAuth.mockReturnValue({
-      user: createMockUser(["parts:read", "users:manage"]),
+      user: createMockUser(["parts:read", "audit:view"]),
       status: "authenticated",
       login: vi.fn(),
       logout: vi.fn(),
@@ -104,7 +104,7 @@ describe("usePermission Hook", () => {
       result.current.hasAnyPermission(["parts:create", "parts:read"]),
     ).toBe(true);
     expect(
-      result.current.hasAnyPermission(["users:manage", "other:permission"]),
+      result.current.hasAnyPermission(["audit:view", "parts:delete"]),
     ).toBe(true);
     expect(result.current.hasAnyPermission([])).toBe(false);
   });

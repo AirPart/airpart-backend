@@ -12,7 +12,7 @@ vi.mock("../../../lib/router");
 
 const mockNavigate = vi.fn();
 
-function createMockUser(permissions: string[]): UserDto {
+function createMockUser(permissions: UserDto["permissions"]): UserDto {
   return {
     id: 1,
     username: "pilot_tech",
@@ -48,7 +48,7 @@ describe("ProtectedRoute Component", () => {
     });
 
     render(
-      <ProtectedRoute permission="parts.read">
+      <ProtectedRoute permission="parts:read">
         <div>Protected Aircraft Parts</div>
       </ProtectedRoute>,
     );
@@ -67,7 +67,7 @@ describe("ProtectedRoute Component", () => {
 
     render(
       <ProtectedRoute
-        permission="parts.read"
+        permission="parts:read"
         unauthenticatedRedirectTo="/login"
       >
         <div>Protected Aircraft Parts</div>
@@ -88,7 +88,7 @@ describe("ProtectedRoute Component", () => {
     mockHasPermission.mockReturnValue(false);
 
     render(
-      <ProtectedRoute permission="parts.dispatch">
+      <ProtectedRoute permission="parts:delete">
         <div>Turbine Dispatch Console</div>
       </ProtectedRoute>,
     );
@@ -110,7 +110,7 @@ describe("ProtectedRoute Component", () => {
 
     render(
       <ProtectedRoute
-        permission="parts.dispatch"
+        permission="parts:delete"
         redirectTo="/forbidden"
       >
         <div>Turbine Dispatch Console</div>
@@ -124,14 +124,14 @@ describe("ProtectedRoute Component", () => {
   it("renders protected content when user has single required permission", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       status: "authenticated",
-      user: createMockUser(["parts.read"]),
+      user: createMockUser(["parts:read"]),
       login: vi.fn(),
       logout: vi.fn(),
     });
-    mockHasPermission.mockImplementation((perm: string) => perm === "parts.read");
+    mockHasPermission.mockImplementation((perm: string) => perm === "parts:read");
 
     render(
-      <ProtectedRoute permission="parts.read">
+      <ProtectedRoute permission="parts:read">
         <div>Helicopter Rotor Blade Inventory</div>
       </ProtectedRoute>,
     );
@@ -144,15 +144,15 @@ describe("ProtectedRoute Component", () => {
   it("requires all permissions when requireAll is set to true", () => {
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       status: "authenticated",
-      user: createMockUser(["parts.read"]),
+      user: createMockUser(["parts:read"]),
       login: vi.fn(),
       logout: vi.fn(),
     });
-    mockHasPermission.mockImplementation((perm: string) => perm === "parts.read");
+    mockHasPermission.mockImplementation((perm: string) => perm === "parts:read");
 
     render(
       <ProtectedRoute
-        permissions={["parts.read", "parts.write"]}
+        permissions={["parts:read", "parts:update"]}
         requireAll={true}
         fallback={<div>Missing Write Access</div>}
       >
