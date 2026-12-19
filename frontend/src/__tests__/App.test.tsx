@@ -21,7 +21,7 @@ describe("App Root Guard Routing", () => {
     email: "tech@airpart.internal",
     role: "admin",
     domain: "tehran-branch",
-    permissions: ["security.manage_settings"],
+    permissions: ["security:manage_settings"],
     is_superuser: false,
   };
 
@@ -56,6 +56,7 @@ describe("App Root Guard Routing", () => {
 
     // LoginPage renders username and password inputs
     expect(screen.getByLabelText(/نام کاربری/i)).toBeInTheDocument();
+    expect(RouterModule.navigate).toHaveBeenCalledWith("/login");
   });
 
   it("renders SecuritySettingsPage when user has required permission", () => {
