@@ -193,3 +193,26 @@ Reopen this decision if any of the following becomes true:
 - A compliance requirement demands WORM storage or off-host immutable copies.
 - Multi-tenant/branch isolation requires audit rows to be partitioned per tenant.
 - The primary database is split or migrated to a separate cluster.
+
+## 11. Amendments / Updates — Issue #110 (2026-12-19)
+
+### Validation and implementation notes
+
+- The four audit events (`login_success`, `login_failed`, `password_changed`,
+  `role_assigned`) are verified end-to-end in
+  `backend/app/tests/test_audit_event_recording.py`, including event type,
+  `user`, `timestamp`, `ip_address`, and `user_agent`.
+- Redaction of `password`, `password_hash`, `access_token`, and
+  `refresh_token` is verified through `record_auth_event()` and a full-table
+  JSON serialization scan: secret values are absent and `"[REDACTED]"` is
+  persisted for sensitive keys.
+- The read endpoint (`GET /api/auth/audit-logs`) requires staff status or the
+  canonical `audit:view` permission. The permission code `audit:view` follows
+  the `resource:action` convention established in ADR 0011 instead of the
+  example name `view_auth_audit_log`. Access, filter, pagination, and
+  read-only behavior are covered by `backend/app/tests/test_audit_log_api.py`.
+- Purge is implemented as `purge_auth_audit_logs` with configurable `--days`
+  and `--dry-run`. `backend/app/tests/test_purge_audit_logs.py` verifies the
+  89/91-day boundary, configurable window, and `AUDIT_LOG_RETENTION_DAYS`
+  default.
+- Full test suite is green via `cd backend && .venv/bin/python -m pytest -q`.
