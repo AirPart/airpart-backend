@@ -22,6 +22,9 @@ class PermissionCode(StrEnum):
     # Role Administration
     ROLES_ASSIGN = "roles:assign"
 
+    # Audit Log
+    AUDIT_VIEW = "audit:view"
+
     @classmethod
     def values(cls) -> list[str]:
         """Return list of all registered permission code strings for Release 1."""

@@ -20,11 +20,12 @@ for Release 1 of the AirPart aviation ERP system, conforming to ADR 0011.
 | `inventory:manage` | Inventory | Perform stock adjustments, transfers, and shelf allocation |
 | `sales:manage` | Sales | Manage customer purchase orders and quote aviation components |
 | `roles:assign` | Role Administration | Assign roles to users |
+| `audit:view` | Audit Log | View authentication audit log records |
 
 ## Role Permission Matrix
 
-| Role | parts:read | parts:create | parts:update | parts:delete | inventory:view | inventory:manage | sales:manage | roles:assign |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **admin** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **warehouse** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| **sales** | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ |
+| Role | parts:read | parts:create | parts:update | parts:delete | inventory:view | inventory:manage | sales:manage | roles:assign | audit:view |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **admin** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **warehouse** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **sales** | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ |

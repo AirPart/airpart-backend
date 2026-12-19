@@ -51,6 +51,11 @@ class Command(BaseCommand):
             "name": "Assign Roles",
             "description": "Can assign roles to users.",
         },
+        {
+            "code": "audit:view",
+            "name": "View Authentication Audit Log",
+            "description": "Can view authentication audit log records.",
+        },
         # Granular Parts CRUD Permissions
         {
             "code": "parts:create",
@@ -83,6 +88,7 @@ class Command(BaseCommand):
             "sales:manage",
             "finance:approve",
             "roles:assign",
+            "audit:view",
             "parts:create",
             "parts:read",
             "parts:update",
