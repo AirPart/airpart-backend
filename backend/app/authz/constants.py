@@ -18,6 +18,10 @@ class PermissionCode(StrEnum):
 
     # Sales Operations
     SALES_MANAGE = "sales:manage"
+    INVOICE_READ = "invoice:read"
+
+    # Finance Operations
+    FINANCE_APPROVE = "finance:approve"
 
     # Role Administration
     ROLES_ASSIGN = "roles:assign"
