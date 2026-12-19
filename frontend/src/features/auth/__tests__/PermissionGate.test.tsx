@@ -14,12 +14,12 @@ describe("PermissionGate Component", () => {
 
   it("renders children when single permission is granted", () => {
     mockUsePermission.mockReturnValue({
-      hasPermission: (perm: string) => perm === "parts.create",
+      hasPermission: (perm: string) => perm === "parts:create",
       hasAnyPermission: vi.fn(),
     });
 
     render(
-      <PermissionGate permission="parts.create">
+      <PermissionGate permission="parts:create">
         <button type="button">ثبت قطعه هواپیما</button>
       </PermissionGate>
     );
@@ -35,7 +35,7 @@ describe("PermissionGate Component", () => {
 
     render(
       <PermissionGate
-        permission="parts.delete"
+        permission="parts:delete"
         fallback={<span>شما مجوز حذف قطعه را ندارید</span>}
       >
         <button type="button">حذف قطعه</button>
@@ -49,11 +49,11 @@ describe("PermissionGate Component", () => {
   it("renders children when any permission is granted (requireAll = false)", () => {
     mockUsePermission.mockReturnValue({
       hasPermission: vi.fn(),
-      hasAnyPermission: (perms: string[]) => perms.includes("parts.view"),
+      hasAnyPermission: (perms: string[]) => perms.includes("parts:read"),
     });
 
     render(
-      <PermissionGate permissions={["parts.view", "parts.export"]} requireAll={false}>
+      <PermissionGate permissions={["parts:read", "inventory:view"]} requireAll={false}>
         <div>مشاهده لیست قطعات</div>
       </PermissionGate>
     );
@@ -63,13 +63,13 @@ describe("PermissionGate Component", () => {
 
   it("renders fallback when requireAll is true and user lacks some permissions", () => {
     mockUsePermission.mockReturnValue({
-      hasPermission: (perm: string) => perm === "parts.approve",
+      hasPermission: (perm: string) => perm === "inventory:manage",
       hasAnyPermission: vi.fn(),
     });
 
     render(
       <PermissionGate
-        permissions={["parts.approve", "parts.release_hangar"]}
+        permissions={["inventory:manage", "inventory:view"]}
         requireAll={true}
         fallback={<span>نیازمند مجوز بازرسی و ترخیص آشیانه</span>}
       >
@@ -83,13 +83,14 @@ describe("PermissionGate Component", () => {
 
   it("renders children when requireAll is true and user has all permissions", () => {
     mockUsePermission.mockReturnValue({
-      hasPermission: (perm: string) => ["parts.approve", "parts.release_hangar"].includes(perm),
+      hasPermission: (perm: string) =>
+        ["inventory:manage", "inventory:view"].includes(perm),
       hasAnyPermission: vi.fn(),
     });
 
     render(
       <PermissionGate
-        permissions={["parts.approve", "parts.release_hangar"]}
+        permissions={["inventory:manage", "inventory:view"]}
         requireAll={true}
       >
         <button type="button">ترخیص کامل قطعه</button>
