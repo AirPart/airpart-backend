@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from "react";
+import type { PermissionCode } from "@airpart/api-types";
 import { useAuth } from "./AuthContext";
 import { usePermission } from "./usePermission";
 import { navigate } from "../../lib/router";
 
 export interface ProtectedRouteProps {
   children: ReactNode;
-  permission?: string;
-  permissions?: string[];
+  permission?: PermissionCode;
+  permissions?: PermissionCode[];
   requireAll?: boolean;
   fallback?: ReactNode;
   redirectTo?: string;
