@@ -19,6 +19,9 @@ class PermissionCode(StrEnum):
     # Sales Operations
     SALES_MANAGE = "sales:manage"
 
+    # Role Administration
+    ROLES_ASSIGN = "roles:assign"
+
     @classmethod
     def values(cls) -> list[str]:
         """Return list of all registered permission code strings for Release 1."""

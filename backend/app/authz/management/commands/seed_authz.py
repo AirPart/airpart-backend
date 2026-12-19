@@ -46,6 +46,11 @@ class Command(BaseCommand):
             "name": "Approve Invoices",
             "description": "Can approve financial invoices.",
         },
+        {
+            "code": "roles:assign",
+            "name": "Assign Roles",
+            "description": "Can assign roles to users.",
+        },
         # Granular Parts CRUD Permissions
         {
             "code": "parts:create",
@@ -77,6 +82,7 @@ class Command(BaseCommand):
             "invoice:read",
             "sales:manage",
             "finance:approve",
+            "roles:assign",
             "parts:create",
             "parts:read",
             "parts:update",
