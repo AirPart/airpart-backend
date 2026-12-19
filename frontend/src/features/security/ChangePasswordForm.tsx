@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Icon } from "../../components/icons";
 import { ApiError } from "../../lib/http";
 import {
   changePasswordRequest,
@@ -51,15 +52,12 @@ export function ChangePasswordForm() {
         new_password: newPassword,
       });
 
-      // پاسخ 204 No Content موفق
       setSuccessMessage("رمز عبور شما با موفقیت به‌روزرسانی شد.");
       setOldPassword("");
       setNewPassword("");
     } catch (error) {
       if (error instanceof ApiError) {
-        const payload = error.payload as
-          | ChangePasswordErrorResponse
-          | undefined;
+        const payload = error.payload as ChangePasswordErrorResponse | undefined;
 
         if (error.status === 400 && payload) {
           setErrors({
@@ -96,140 +94,76 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0, marginBottom: "1rem" }}>تغییر رمز عبور</h3>
-
-      {successMessage && (
-        <div
-          style={{
-            padding: "0.75rem 1rem",
-            marginBottom: "1rem",
-            backgroundColor: "#e6ffed",
-            color: "#155724",
-            border: "1px solid #c3e6cb",
-            borderRadius: "4px",
-          }}
-        >
-          {successMessage}
+    <section className="panel">
+      <header className="panel-header">
+        <div>
+          <h2 className="panel-title">تغییر رمز عبور</h2>
+          <p className="panel-subtitle">
+            برای حفظ امنیت حساب، رمز عبور قوی و یکتا انتخاب کنید
+          </p>
         </div>
-      )}
+        <Icon name="lock" size={18} />
+      </header>
+      <div className="panel-body">
+        {successMessage ? (
+          <div className="alert alert-success" role="status">
+            <Icon name="check" size={17} />
+            <span>{successMessage}</span>
+          </div>
+        ) : null}
 
-      {errors.general && (
-        <div
-          style={{
-            padding: "0.75rem 1rem",
-            marginBottom: "1rem",
-            backgroundColor: "#ffeef0",
-            color: "#86181d",
-            border: "1px solid #fdaeb7",
-            borderRadius: "4px",
-          }}
-        >
-          {errors.general}
-        </div>
-      )}
+        {errors.general ? (
+          <div className="alert alert-error" role="alert">
+            <Icon name="alert" size={17} />
+            <span>{errors.general}</span>
+          </div>
+        ) : null}
 
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "1rem" }}>
-          <label
-            htmlFor="old_password"
-            style={{
-              display: "block",
-              marginBottom: "0.25rem",
-              fontWeight: 500,
-            }}
-          >
-            رمز عبور فعلی
-          </label>
-          <input
-            id="old_password"
-            type="password"
-            autoComplete="current-password"
-            value={oldPassword}
-            onChange={(e) => setOldPassword(e.target.value)}
-            disabled={loading}
-            style={{
-              width: "100%",
-              padding: "0.5rem",
-              borderRadius: "4px",
-              border: errors.old_password
-                ? "1px solid #d73a49"
-                : "1px solid #ccc",
-              boxSizing: "border-box",
-            }}
-          />
-          {errors.old_password && (
-            <span
-              style={{
-                color: "#d73a49",
-                fontSize: "0.85rem",
-                marginTop: "0.25rem",
-                display: "block",
-              }}
-            >
-              {errors.old_password}
-            </span>
-          )}
-        </div>
+        <form className="invoice-form" onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="old_password">رمز عبور فعلی</label>
+            <input
+              id="old_password"
+              type="password"
+              autoComplete="current-password"
+              className="input"
+              value={oldPassword}
+              onChange={(event) => setOldPassword(event.target.value)}
+              disabled={loading}
+              aria-invalid={Boolean(errors.old_password)}
+            />
+            {errors.old_password ? (
+              <span className="input-error">{errors.old_password}</span>
+            ) : null}
+          </div>
 
-        <div style={{ marginBottom: "1.25rem" }}>
-          <label
-            htmlFor="new_password"
-            style={{
-              display: "block",
-              marginBottom: "0.25rem",
-              fontWeight: 500,
-            }}
-          >
-            رمز عبور جدید
-          </label>
-          <input
-            id="new_password"
-            type="password"
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            disabled={loading}
-            style={{
-              width: "100%",
-              padding: "0.5rem",
-              borderRadius: "4px",
-              border: errors.new_password
-                ? "1px solid #d73a49"
-                : "1px solid #ccc",
-              boxSizing: "border-box",
-            }}
-          />
-          {errors.new_password && (
-            <span
-              style={{
-                color: "#d73a49",
-                fontSize: "0.85rem",
-                marginTop: "0.25rem",
-                display: "block",
-              }}
-            >
-              {errors.new_password}
-            </span>
-          )}
-        </div>
+          <div className="field">
+            <label htmlFor="new_password">رمز عبور جدید</label>
+            <input
+              id="new_password"
+              type="password"
+              autoComplete="new-password"
+              className="input"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              disabled={loading}
+              aria-invalid={Boolean(errors.new_password)}
+            />
+            {errors.new_password ? (
+              <span className="input-error">{errors.new_password}</span>
+            ) : (
+              <span className="field-hint">حداقل ۸ کاراکتر شامل حروف و اعداد</span>
+            )}
+          </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: "0.5rem 1.25rem",
-            backgroundColor: loading ? "#6c757d" : "#0056b3",
-            color: "#fff",
-            border: "none",
-            borderRadius: "4px",
-            cursor: loading ? "not-allowed" : "pointer",
-            fontWeight: 500,
-          }}
-        >
-          {loading ? "در حال ذخیره‌سازی..." : "به‌روزرسانی کلمه عبور"}
-        </button>
-      </form>
-    </div>
+          <div className="form-actions">
+            <button type="submit" className="button button-primary" disabled={loading}>
+              <Icon name="shield" size={16} />
+              {loading ? "در حال ذخیره‌سازی..." : "به‌روزرسانی کلمه عبور"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
