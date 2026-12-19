@@ -56,6 +56,11 @@ class Command(BaseCommand):
             "name": "View Authentication Audit Log",
             "description": "Can view authentication audit log records.",
         },
+        {
+            "code": "security:manage_settings",
+            "name": "Manage Security Settings",
+            "description": "Can access security settings and change password controls.",
+        },
         # Granular Parts CRUD Permissions
         {
             "code": "parts:create",
@@ -89,6 +94,7 @@ class Command(BaseCommand):
             "finance:approve",
             "roles:assign",
             "audit:view",
+            "security:manage_settings",
             "parts:create",
             "parts:read",
             "parts:update",
