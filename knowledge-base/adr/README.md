@@ -60,6 +60,7 @@ Status is one of **Proposed**, **Accepted**, **Rejected**, or
 | 0010 | Frontend Authorization Contract, Permission Hook, and Route Guards | Accepted | 2026-12-12 | [`0010-frontend-authorization-contract-and-route-guards.md`](0010-frontend-authorization-contract-and-route-guards.md)       |
 | 0011 | RBAC Permission Code Inventory, Shared Types, and Drift Detection  | Accepted | 2026-12-15 | [`0011-rbac-permission-code-inventory-and-drift-detection.md`](./0011-rbac-permission-code-inventory-and-drift-detection.md) |
 | 0012 | Role Assignment Source of Truth and Synchronization Strategy       | Accepted | 2026-12-19 | [`0012-role-assignment-source-of-truth.md`](./0012-role-assignment-source-of-truth.md)                                       |
+| 0013 | End-to-End Authentication and RBAC Testing Strategy                | Accepted | 2026-12-19 | [`0013-end-to-end-auth-rbac-testing.md`](./0013-end-to-end-auth-rbac-testing.md)                                             |
 
 > Update this table in the same commit that adds or changes a record. An index
 > that lags behind is worse than no index.

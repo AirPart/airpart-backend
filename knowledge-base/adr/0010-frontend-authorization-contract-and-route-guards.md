@@ -58,3 +58,21 @@ We choose **Option 1**:
 ### Negative / Trade-offs
 - Slight increase in `/api/me` payload size (negligible for typical ERP capability lists).
 - Frontend UI guards do not replace backend security; all endpoints must continue enforcing permissions via `PermissionEnforcementService`.
+
+## 6. Amendments / Updates — Issue #91 (2026-12-19)
+
+The end-to-end authentication work in Issue #91 makes the following session
+behavior explicit and testable:
+
+1. A successful login navigates to `/dashboard`.
+2. An anonymous session is redirected to `/login`, regardless of the requested
+   route.
+3. An API request that receives `401` triggers exactly one refresh attempt.
+   Concurrent requests share the same refresh promise.
+4. A successful refresh persists the rotated refresh token before retrying the
+   original request.
+5. If refresh fails, the in-memory access token and stored refresh token are
+   cleared, and the user is redirected to `/login`.
+
+These behaviors refine the existing authorization contract and do not replace
+backend permission enforcement.
