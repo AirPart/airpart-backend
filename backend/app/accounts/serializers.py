@@ -84,3 +84,24 @@ class ChangePasswordSerializer(serializers.Serializer):
                 "New password must differ from the current one."
             )
         return value
+
+
+class AuthAuditLogSerializer(serializers.ModelSerializer):
+    username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuthAuditLog
+        fields = (
+            "id",
+            "event_type",
+            "user",
+            "username",
+            "timestamp",
+            "ip_address",
+            "user_agent",
+            "metadata",
+        )
+        read_only_fields = fields
+
+    def get_username(self, obj) -> str | None:
+        return obj.user.username if obj.user_id else None

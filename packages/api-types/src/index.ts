@@ -11,6 +11,7 @@ export const PERMISSION_CODES = [
   "inventory:manage",
   "sales:manage",
   "roles:assign",
+  "audit:view",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

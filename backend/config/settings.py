@@ -135,3 +135,4 @@ CASBIN_POLICY_PATH = APP_DIR / "authz" / "policy.csv"
 # Authentication audit log
 AUDIT_TRUSTED_PROXY_COUNT = int(os.environ.get("AUDIT_TRUSTED_PROXY_COUNT", "0"))
 AUDIT_LOG_STRICT = False
+AUDIT_LOG_RETENTION_DAYS = int(os.environ.get("AUDIT_LOG_RETENTION_DAYS", "90"))
