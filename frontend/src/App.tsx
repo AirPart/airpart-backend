@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { LoginPage } from "./features/auth/LoginPage";
 import { useAuth } from "./features/auth/AuthContext";
-import { usePathname } from "./lib/router";
+import { navigate, usePathname } from "./lib/router";
 import { DashboardPage } from "./pages/DashboardPage";
 import { SecuritySettingsPage } from "./pages/SecuritySettingsPage";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
@@ -10,6 +11,12 @@ import { SalesInvoicePage } from "./features/sales/SalesInvoicePage";
 export function App() {
   const { status } = useAuth();
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (status === "anonymous" && pathname !== "/login") {
+      navigate("/login");
+    }
+  }, [status, pathname]);
 
   if (status === "loading") {
     return <main role="status" className="centered">در حال بارگذاری…</main>;
@@ -22,7 +29,7 @@ export function App() {
   if (pathname === "/settings/security") {
     return (
       <ProtectedRoute
-      permission="security.manage_settings"
+      permission="security:manage_settings"
       unauthenticatedRedirectTo="/login"
       redirectTo="/"
       >

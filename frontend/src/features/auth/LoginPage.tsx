@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../../lib/http";
+import { navigate } from "../../lib/router";
 import { useAuth } from "./AuthContext";
 
 function toLoginErrorMessage(error: unknown): string {
@@ -27,6 +28,7 @@ export function LoginPage() {
 
     try {
       await login(username.trim(), password);
+      navigate("/dashboard");
     } catch (err) {
       setError(toLoginErrorMessage(err));
     } finally {
