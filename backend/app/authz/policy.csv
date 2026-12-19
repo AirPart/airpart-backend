@@ -14,11 +14,15 @@ p, WAREHOUSE, *, parts, update
 p, SALES, *, inventory, view
 p, SALES, *, sales, manage
 p, SALES, *, parts, read
-p, SALES, branch_tehran, invoice, read
 p, FINANCE, *, finance, approve
 p, FINANCE, *, parts, read
 p, SUPER_ADMIN, *, invoice, read
+p, SALES, *, invoice, read
+p, SUPER_ADMIN, *, roles, assign
+p, SUPER_ADMIN, *, audit, view
+p, SUPER_ADMIN, *, security, manage_settings
 g, alice, SALES, branch_tehran
 g, bob, SALES, branch_isfahan
 g, carol, FINANCE, branch_tehran
 g, mohos, SUPER_ADMIN, branch_tehran
+g, alice, WAREHOUSE, branch_tehran
