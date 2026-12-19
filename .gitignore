@@ -1,6 +1,8 @@
 # Backend
 backend/.pytest_cache/
 backend/db.sqlite3
+backend/e2e.sqlite3
+backend/e2e-policy.csv
 backend/pycache/
 backend/__pycache__/
 backend/staticfiles/
@@ -8,6 +10,8 @@ backend/staticfiles/
 # Frontend
 frontend/dist/
 frontend/node_modules/
+frontend/playwright-report/
+frontend/test-results/
 
 
 node_modules/
