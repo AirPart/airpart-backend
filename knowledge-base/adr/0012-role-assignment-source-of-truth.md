@@ -4,7 +4,7 @@
 - **Date:** 2026-12-19
 - **Decision owner:** Backend Engineer (mamad)
 - **Scope:** Backend ERP (`app.authz`, role assignment workflow)
-- **Related issue:** https://github.com/AirPart/airpart-backend/issues/105
+- **Related issue:** https://github.com/AirPart/airpart-backend/issues/115
 - **Supersedes:** —
 
 ---
