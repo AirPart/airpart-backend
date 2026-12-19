@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import type { UserDto } from "@airpart/api-types";
+import type { PermissionCode, UserDto } from "@airpart/api-types";
 
 // Type guard to ensure user object is valid for permission checks
 function isValidUserForPermissions(user: any): user is UserDto {
@@ -11,7 +11,7 @@ export function usePermission() {
   const { user } = useAuth();
 
   const hasPermission = useCallback(
-    (permissionCode: string): boolean => {
+    (permissionCode: PermissionCode): boolean => {
       if (!isValidUserForPermissions(user)) {
         return false;
       }
@@ -24,7 +24,7 @@ export function usePermission() {
   );
 
   const hasAnyPermission = useCallback(
-    (permissionCodes: string[]): boolean => {
+    (permissionCodes: PermissionCode[]): boolean => {
       if (!isValidUserForPermissions(user)) {
         return false;
       }
