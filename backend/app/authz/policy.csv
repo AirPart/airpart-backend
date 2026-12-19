@@ -1,5 +1,24 @@
-p, sales, branch_tehran, invoice, read
-p, finance, branch_tehran, invoice, approve
-g, alice, sales, branch_tehran
-g, bob, sales, branch_isfahan
-g, carol, finance, branch_tehran
+p, SUPER_ADMIN, *, inventory, view
+p, SUPER_ADMIN, *, inventory, manage
+p, SUPER_ADMIN, *, sales, manage
+p, SUPER_ADMIN, *, finance, approve
+p, SUPER_ADMIN, *, parts, create
+p, SUPER_ADMIN, *, parts, read
+p, SUPER_ADMIN, *, parts, update
+p, SUPER_ADMIN, *, parts, delete
+p, WAREHOUSE, *, inventory, view
+p, WAREHOUSE, *, inventory, manage
+p, WAREHOUSE, *, parts, create
+p, WAREHOUSE, *, parts, read
+p, WAREHOUSE, *, parts, update
+p, SALES, *, inventory, view
+p, SALES, *, sales, manage
+p, SALES, *, parts, read
+p, SALES, branch_tehran, invoice, read
+p, FINANCE, *, finance, approve
+p, FINANCE, *, parts, read
+p, SUPER_ADMIN, *, invoice, read
+g, alice, SALES, branch_tehran
+g, bob, SALES, branch_isfahan
+g, carol, FINANCE, branch_tehran
+g, mohos, SUPER_ADMIN, branch_tehran
