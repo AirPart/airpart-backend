@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { LoginPage } from "../LoginPage";
 import * as AuthContextModule from "../AuthContext";
+import * as RouterModule from "../../../lib/router";
 import { ApiError } from "../../../lib/http";
 
 vi.mock("../AuthContext", () => ({
@@ -13,6 +14,7 @@ describe("LoginPage Component", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(RouterModule, "navigate").mockImplementation(() => {});
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
       login: mockLogin,
       user: null,
@@ -52,6 +54,7 @@ describe("LoginPage Component", () => {
         "secure-password123",
       );
     });
+    expect(RouterModule.navigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("should display correct error message when login fails with 401 Unauthorized", async () => {

@@ -14,18 +14,24 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
+async function performRefresh(): Promise<string | null> {
   try {
     const storedRefreshToken = tokenStorage.getRefreshToken();
     const body = storedRefreshToken ? { refresh: storedRefreshToken } : undefined;
 
-    const response = await httpRequest<{ access: string }>("/auth/refresh", {
-      method: "POST",
-      body,
-      credentials: "include",
-    });
+    const response = await httpRequest<{ access: string; refresh?: string }>(
+      "/auth/refresh",
+      {
+        method: "POST",
+        body,
+        credentials: "include",
+      },
+    );
 
     if (typeof response?.access === "string" && response.access.length > 0) {
+      if (typeof response.refresh === "string" && response.refresh.length > 0) {
+        tokenStorage.setRefreshToken(response.refresh);
+      }
       setAccessToken(response.access);
       return response.access;
     }
@@ -38,14 +44,18 @@ export async function refreshAccessToken(): Promise<string | null> {
   return null;
 }
 
-function getOrRefreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
-    refreshPromise = refreshAccessToken().finally(() => {
+    refreshPromise = performRefresh().finally(() => {
       refreshPromise = null;
     });
   }
 
   return refreshPromise;
+}
+
+function getOrRefreshAccessToken(): Promise<string | null> {
+  return refreshAccessToken();
 }
 
 async function request<T>(path: string, init: HttpRequestInit): Promise<T> {

@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { api, setAccessToken, getAccessToken } from "../api-client";
+import {
+  api,
+  getAccessToken,
+  refreshAccessToken,
+  setAccessToken,
+} from "../api-client";
 import { tokenStorage } from "../token-storage";
 
 
@@ -7,10 +12,12 @@ describe("API Client & Session Management", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     setAccessToken(null);
+    tokenStorage.clear();
   });
 
   afterEach(() => {
     setAccessToken(null);
+    tokenStorage.clear();
   });
 
   it("should send GET request with Authorization Bearer header when token exists", async () => {
@@ -117,6 +124,67 @@ describe("API Client & Session Management", () => {
 
     expect(getAccessToken()).toBeNull();
     expect(tokenStorage.getRefreshToken()).toBeNull();
+  });
+
+  it("should deduplicate concurrent direct refresh calls", async () => {
+    tokenStorage.setRefreshToken("old-refresh-token");
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      text: async () =>
+        JSON.stringify({
+          access: "shared-access-token",
+          refresh: "rotated-refresh-token",
+        }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const [first, second] = await Promise.all([
+      refreshAccessToken(),
+      refreshAccessToken(),
+    ]);
+
+    expect(first).toBe("shared-access-token");
+    expect(second).toBe("shared-access-token");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("should persist a rotated refresh token returned by /auth/refresh", async () => {
+    setAccessToken("expired-token");
+    tokenStorage.setRefreshToken("old-refresh-token");
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const authHeader = (init?.headers as Record<string, string>)?.["Authorization"];
+
+      if (url.includes("/auth/refresh")) {
+        return {
+          ok: true,
+          text: async () =>
+            JSON.stringify({
+              access: "new-access-token",
+              refresh: "rotated-refresh-token",
+            }),
+        } as Response;
+      }
+
+      if (authHeader === "Bearer new-access-token") {
+        return {
+          ok: true,
+          text: async () => JSON.stringify({ id: 303 }),
+        } as Response;
+      }
+
+      return {
+        ok: false,
+        status: 401,
+        text: async () => JSON.stringify({ detail: "Token expired" }),
+      } as Response;
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.get("/parts/303");
+
+    expect(tokenStorage.getRefreshToken()).toBe("rotated-refresh-token");
   });
 
   it("should attempt refresh using http-only cookie credentials even if storage has no token", async () => {
