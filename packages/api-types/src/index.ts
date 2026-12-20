@@ -36,7 +36,6 @@ export interface LoginRequestDto {
 
 export interface TokenResponseDto {
   access: string;
-  refresh: string;
 }
 
 export interface RefreshRequestDto {
