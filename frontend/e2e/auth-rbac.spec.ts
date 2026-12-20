@@ -54,8 +54,10 @@ test.describe("authentication and RBAC UI", () => {
     await login(page, "alice");
     await expect(page).toHaveURL(/\/dashboard$/);
 
+    await page.context().clearCookies();
     await page.evaluate(() => {
-      sessionStorage.setItem("airpart.refresh_token", "invalid-refresh-token");
+      window.sessionStorage.clear();
+      window.localStorage.clear();
     });
     await page.reload();
 
