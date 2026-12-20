@@ -1,5 +1,4 @@
 import { httpRequest, ApiError, type HttpRequestInit } from "./http";
-import { tokenStorage } from "./token-storage";
 
 type ApiRequestOptions = Omit<HttpRequestInit, "method" | "body" | "accessToken">;
 
@@ -16,22 +15,15 @@ export function getAccessToken(): string | null {
 
 async function performRefresh(): Promise<string | null> {
   try {
-    const storedRefreshToken = tokenStorage.getRefreshToken();
-    const body = storedRefreshToken ? { refresh: storedRefreshToken } : undefined;
-
-    const response = await httpRequest<{ access: string; refresh?: string }>(
+    const response = await httpRequest<{ access: string }>(
       "/auth/refresh",
       {
         method: "POST",
-        body,
         credentials: "include",
       },
     );
 
     if (typeof response?.access === "string" && response.access.length > 0) {
-      if (typeof response.refresh === "string" && response.refresh.length > 0) {
-        tokenStorage.setRefreshToken(response.refresh);
-      }
       setAccessToken(response.access);
       return response.access;
     }
@@ -40,8 +32,19 @@ async function performRefresh(): Promise<string | null> {
   }
 
   setAccessToken(null);
-  tokenStorage.clear();
   return null;
+}
+
+export async function logoutRequest(): Promise<void> {
+  setAccessToken(null);
+  try {
+    await httpRequest("/auth/refresh", {
+      method: "DELETE",
+      credentials: "include",
+    });
+  } catch {
+    // The local session is cleared even if the server cookie is already gone.
+  }
 }
 
 export function refreshAccessToken(): Promise<string | null> {
