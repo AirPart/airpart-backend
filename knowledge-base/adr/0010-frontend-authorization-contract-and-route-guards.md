@@ -76,3 +76,18 @@ behavior explicit and testable:
 
 These behaviors refine the existing authorization contract and do not replace
 backend permission enforcement.
+
+## 7. Amendments / Updates — Issue #147 (2026-12-20)
+
+Refresh-token handling is updated for the `HttpOnly` cookie migration:
+
+1. A successful login stores only the access token in memory; the refresh token
+   is set by the backend as an `HttpOnly` cookie.
+2. A successful refresh reads the rotated token from `Set-Cookie`, not from the
+   response body, and updates only the in-memory access token.
+3. Refresh and logout requests use `credentials: "include"`.
+4. The frontend no longer writes refresh tokens to `localStorage` or
+   `sessionStorage`; failed refresh clears only in-memory state and redirects to
+   `/login`.
+5. Logout calls `DELETE /api/auth/refresh` so the server can clear the cookie and
+   blacklist the refresh token.
