@@ -100,7 +100,15 @@ describe("API Client & Session Management", () => {
   it("should clear the access token and throw ApiError when refresh fails", async () => {
     setAccessToken("expired-token");
 
-    const fetchMock = vi.fn(async (url: string) => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/auth/refresh") && init?.method === "DELETE") {
+        return {
+          ok: true,
+          status: 204,
+          text: async () => "",
+        } as Response;
+      }
+
       if (url.includes("/auth/refresh")) {
         return {
           ok: false,
@@ -121,6 +129,50 @@ describe("API Client & Session Management", () => {
     await expect(api.get("/parts/1")).rejects.toThrow();
 
     expect(getAccessToken()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      expect.objectContaining({ method: "DELETE", credentials: "include" }),
+    );
+  });
+
+  it("should expire session cookie when the retried request returns 401", async () => {
+    setAccessToken("expired-token");
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/auth/refresh") && init?.method === "DELETE") {
+        return {
+          ok: true,
+          status: 204,
+          text: async () => "",
+        } as Response;
+      }
+
+      if (url.includes("/auth/refresh")) {
+        return {
+          ok: true,
+          text: async () => JSON.stringify({ access: "new-access-token" }),
+        } as Response;
+      }
+
+      return {
+        ok: false,
+        status: 401,
+        text: async () => JSON.stringify({ detail: "Unauthorized" }),
+      } as Response;
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(api.get("/parts/1")).rejects.toThrow();
+
+    expect(getAccessToken()).toBeNull();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/parts/1")),
+    ).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/auth/refresh"),
+      expect.objectContaining({ method: "DELETE", credentials: "include" }),
+    );
   });
 
   it("should deduplicate concurrent direct refresh calls", async () => {

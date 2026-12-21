@@ -31,7 +31,7 @@ async function performRefresh(): Promise<string | null> {
     // Both a failed request and a missing access token invalidate the session.
   }
 
-  setAccessToken(null);
+  await logoutRequest();
   return null;
 }
 
@@ -78,7 +78,14 @@ async function request<T>(path: string, init: HttpRequestInit): Promise<T> {
       throw error;
     }
 
-    return httpRequest<T>(path, { ...init, accessToken: newToken });
+    try {
+      return await httpRequest<T>(path, { ...init, accessToken: newToken });
+    } catch (retryError) {
+      if (retryError instanceof ApiError && retryError.status === 401) {
+        await logoutRequest();
+      }
+      throw retryError;
+    }
   }
 }
 
