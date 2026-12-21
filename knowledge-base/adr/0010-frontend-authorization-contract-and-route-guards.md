@@ -91,3 +91,17 @@ Refresh-token handling is updated for the `HttpOnly` cookie migration:
    `/login`.
 5. Logout calls `DELETE /api/auth/refresh` so the server can clear the cookie and
    blacklist the refresh token.
+
+## 8. Amendments / Updates — Issue #148 (2026-12-21)
+
+The frontend cookie migration is completed as follows:
+
+1. `httpRequest` defaults `credentials: "include"` for `/auth/login` and
+   `/auth/refresh`, while other endpoints remain `same-origin` unless explicitly
+   overridden by the caller.
+2. A terminal `401` (refresh failure or a `401` after the single retry) clears
+   the in-memory access token and calls `DELETE /api/auth/refresh` so the server
+   expires the `HttpOnly` cookie.
+3. The unused `tokenStorage` helper and the `refresh` field in
+   `TokenResponseDto` are removed; only the short-lived access token remains in
+   frontend memory.
