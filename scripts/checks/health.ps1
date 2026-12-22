@@ -9,18 +9,7 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "`n--- Running Post-Deployment Health & Smoke Tests ---" -ForegroundColor Cyan
 
-# 1. Check Postgres readiness inside the database container.
-Write-Host "Checking database readiness..." -ForegroundColor Cyan
-
-docker exec airpart-db pg_isready | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Database is not ready to accept connections." -ForegroundColor Red
-    exit 1
-}
-
-Write-Host "Database is accepting connections. [OK]" -ForegroundColor Green
-
-# 2. Test an HTTP endpoint, retrying while the service starts.
+# 1. Test an HTTP endpoint, retrying while the service starts.
 function Test-HttpEndpoint {
     param (
         [Parameter(Mandatory)]
@@ -80,7 +69,7 @@ function Test-HttpEndpoint {
     return $false
 }
 
-# 3. Check the frontend.
+# 2. Check the frontend.
 if (-not (Test-HttpEndpoint `
     -Url $BaseUrl `
     -Description "Frontend landing page" `
@@ -88,12 +77,11 @@ if (-not (Test-HttpEndpoint `
     exit 1
 }
 
-# 4. Check that the Backend API is reachable (401/403 proves Django & DRF are alive and routing works).
-# TODO: Replace with /api/health/ expecting 200 once the dedicated health endpoint is implemented.
+# 3. Check the Backend health endpoint (includes database and migration readiness).
 if (-not (Test-HttpEndpoint `
-    -Url "$($BaseUrl.TrimEnd('/'))/api/me" `
-    -Description "Backend API gateway" `
-    -ExpectedStatusCodes @(200, 401, 403))) {
+    -Url "$($BaseUrl.TrimEnd('/'))/api/health/" `
+    -Description "Backend health endpoint" `
+    -ExpectedStatusCodes @(200))) {
     exit 1
 }
 
