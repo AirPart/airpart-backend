@@ -1,3 +1,4 @@
+import logging
 import os
 
 from app.accounts.models import AuthAuditLog
@@ -9,10 +10,12 @@ from app.accounts.services.audit import record_auth_event
 from app.authz.permissions import CasbinPermission
 from app.authz.services.enforcement import PermissionEnforcementService
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -22,6 +25,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 REFRESH_COOKIE_NAME = "refresh_token"
 REFRESH_COOKIE_PATH = "/api/auth/"
+logger = logging.getLogger(__name__)
 
 
 def _refresh_cookie_secure() -> bool:
@@ -53,6 +57,66 @@ def _clear_refresh_cookie(response: Response) -> None:
         path=REFRESH_COOKIE_PATH,
         samesite="Lax",
     )
+
+
+class HealthCheckView(APIView):
+    """GET /api/health/ -> public readiness check for deployment probes."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+    http_method_names = ["get", "head", "options"]
+
+    @staticmethod
+    def _check_database() -> None:
+        connection.ensure_connection()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+
+    @staticmethod
+    def _check_migrations() -> bool:
+        executor = MigrationExecutor(connection)
+        return not executor.migration_plan(executor.loader.graph.leaf_nodes())
+
+    def get(self, request):
+        timestamp = timezone.now().isoformat().replace("+00:00", "Z")
+        try:
+            self._check_database()
+        except Exception as exc:
+            logger.warning("Health check database failure: %s", exc)
+            return Response(
+                {
+                    "status": "unhealthy",
+                    "database": "disconnected",
+                    "timestamp": timestamp,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        try:
+            migrations_ready = self._check_migrations()
+        except Exception as exc:
+            logger.warning("Health check migration failure: %s", exc)
+            migrations_ready = False
+
+        if not migrations_ready:
+            return Response(
+                {
+                    "status": "unhealthy",
+                    "database": "connected",
+                    "timestamp": timestamp,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        return Response(
+            {
+                "status": "healthy",
+                "database": "connected",
+                "timestamp": timestamp,
+            }
+        )
 
 
 class LoginView(TokenObtainPairView):
