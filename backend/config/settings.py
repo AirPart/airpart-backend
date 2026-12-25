@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "app.accounts",
     "app.authz",
+    "app.inventory",
     "rest_framework_simplejwt.token_blacklist",
 ]
 
