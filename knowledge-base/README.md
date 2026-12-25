@@ -11,6 +11,7 @@ domain notes that must survive beyond individual conversations.
 | [Auth audit events](./auth-audit-events.md)                   | Where each audit event is recorded and verified                     | auth-audit-events.md             |
 | [Audit retention policy](../docs/security/audit-retention.md) | Retention, archival, purge, and access policy for auth audit logs   | `audit-retention.md`             |
 | [RBAC Matrix](./rbac-matrix.md)                               | Canonical roles and permission matrix (Release 1, ADR 0011)         | `rbac-matrix.md`                 |
+| [Inventory ADR](./adr/0016-inventory-structure.md) | Inventory structure decision | `0016-inventory-structure.md` |
 
 ## Rules
 
