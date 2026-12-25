@@ -1,0 +1,187 @@
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.db.models.deletion import ProtectedError
+
+from app.inventory.models import ProductCategory, Warehouse
+
+
+@pytest.fixture
+def manager(db):
+    return get_user_model().objects.create_user(
+        username="inventory-manager",
+        password="inventory-test-password",
+    )
+
+
+@pytest.mark.django_db
+def test_warehouse_defaults_timestamps_and_manager(manager):
+    warehouse = Warehouse.objects.create(
+        name="Central Warehouse",
+        address="Tehran Airport",
+        manager=manager,
+    )
+
+    assert warehouse.is_active is True
+    assert warehouse.created_at is not None
+    assert warehouse.updated_at is not None
+    assert warehouse.manager == manager
+    assert list(manager.managed_warehouses.all()) == [warehouse]
+    assert warehouse.__str__() == "Central Warehouse"
+
+
+@pytest.mark.django_db
+def test_warehouse_full_clean_requires_name_address_and_manager(manager):
+    warehouse = Warehouse(name="", address="", manager=None)
+
+    with pytest.raises(ValidationError) as exc_info:
+        warehouse.full_clean()
+
+    errors = exc_info.value.message_dict
+    assert "name" in errors
+    assert "address" in errors
+    assert "manager" in errors
+
+
+@pytest.mark.django_db
+def test_warehouse_manager_delete_is_protected(manager):
+    Warehouse.objects.create(
+        name="Central Warehouse",
+        address="Tehran Airport",
+        manager=manager,
+    )
+
+    with pytest.raises(ProtectedError):
+        manager.delete()
+
+
+@pytest.mark.django_db
+def test_category_defaults_and_parent_child_relation():
+    root = ProductCategory.objects.create(name="Avionics")
+    child = ProductCategory.objects.create(name="Radios", parent=root)
+
+    assert root.parent is None
+    assert root.is_active is True
+    assert root.created_at is not None
+    assert root.updated_at is not None
+    assert child.parent == root
+    assert list(root.children.all()) == [child]
+    assert root.__str__() == "Avionics"
+
+
+@pytest.mark.django_db
+def test_category_rejects_duplicate_sibling_names():
+    root = ProductCategory.objects.create(name="Avionics")
+    ProductCategory.objects.create(name="Radios", parent=root)
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            ProductCategory.objects.create(name="Radios", parent=root)
+
+
+@pytest.mark.django_db
+def test_category_rejects_duplicate_root_names():
+    ProductCategory.objects.create(name="Avionics")
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            ProductCategory.objects.create(name="Avionics")
+
+
+@pytest.mark.django_db
+def test_category_allows_same_name_under_different_parents():
+    root_a = ProductCategory.objects.create(name="Avionics")
+    root_b = ProductCategory.objects.create(name="Mechanical")
+    child_a = ProductCategory.objects.create(name="Other", parent=root_a)
+    child_b = ProductCategory.objects.create(name="Other", parent=root_b)
+
+    assert child_a.name == child_b.name == "Other"
+
+
+@pytest.mark.django_db
+def test_category_rejects_self_parent_at_database_level():
+    root = ProductCategory.objects.create(name="Avionics")
+    root.parent = root
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            root.save()
+
+
+@pytest.mark.django_db
+def test_category_full_clean_rejects_duplicate_sibling_name():
+    root = ProductCategory.objects.create(name="Avionics")
+    ProductCategory.objects.create(name="Radios", parent=root)
+    duplicate = ProductCategory(name="Radios", parent=root)
+
+    with pytest.raises(ValidationError):
+        duplicate.full_clean()
+
+
+@pytest.mark.django_db
+def test_category_full_clean_rejects_self_parent_and_descendant_cycle():
+    root = ProductCategory.objects.create(name="Avionics")
+    child = ProductCategory.objects.create(name="Radios", parent=root)
+    grandchild = ProductCategory.objects.create(name="VHF", parent=child)
+
+    root.parent = root
+    with pytest.raises(ValidationError) as self_error:
+        root.full_clean()
+    assert "parent" in self_error.value.message_dict
+
+    root.parent = grandchild
+    with pytest.raises(ValidationError) as cycle_error:
+        root.full_clean()
+    assert "parent" in cycle_error.value.message_dict
+
+
+@pytest.mark.django_db
+def test_category_parent_delete_is_protected():
+    root = ProductCategory.objects.create(name="Avionics")
+    ProductCategory.objects.create(name="Radios", parent=root)
+
+    with pytest.raises(ProtectedError):
+        root.delete()
+
+
+@pytest.mark.django_db
+def test_deactivation_preserves_warehouse_and_category_rows(manager):
+    warehouse = Warehouse.objects.create(
+        name="Central Warehouse",
+        address="Tehran Airport",
+        manager=manager,
+    )
+    parent = ProductCategory.objects.create(name="Avionics")
+    child = ProductCategory.objects.create(name="Radios", parent=parent)
+
+    warehouse.is_active = False
+    warehouse.save(update_fields=["is_active"])
+    parent.is_active = False
+    parent.save(update_fields=["is_active"])
+
+    assert Warehouse.objects.get(pk=warehouse.pk).is_active is False
+    assert ProductCategory.objects.get(pk=parent.pk).is_active is False
+    assert ProductCategory.objects.get(pk=child.pk).parent == parent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_inventory_initial_migration_rolls_back_and_reapplies():
+    def inventory_tables():
+        return {
+            table
+            for table in connection.introspection.table_names()
+            if table.startswith("inventory_")
+        }
+
+    executor = MigrationExecutor(connection)
+    executor.migrate([("inventory", None)])
+    assert inventory_tables() == set()
+
+    executor = MigrationExecutor(connection)
+    executor.migrate([("inventory", "0001_initial")])
+    assert inventory_tables() == {
+        "inventory_productcategory",
+        "inventory_warehouse",
+    }
