@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "app.accounts",
     "app.authz",
+    "app.inventory",
     "rest_framework_simplejwt.token_blacklist",
 ]
 
@@ -79,7 +80,7 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": os.environ.get("SQLITE_PATH", BASE_DIR / "db.sqlite3"),
         }
     }
 
@@ -130,8 +131,13 @@ SIMPLE_JWT = {
 
 # Casbin policy files (see authz/)
 CASBIN_MODEL_PATH = APP_DIR / "authz" / "model.conf"
-CASBIN_POLICY_PATH = APP_DIR / "authz" / "policy.csv"
+CASBIN_POLICY_PATH = (
+    Path(os.environ["CASBIN_POLICY_PATH"])
+    if os.environ.get("CASBIN_POLICY_PATH")
+    else APP_DIR / "authz" / "policy.csv"
+)
 
 # Authentication audit log
 AUDIT_TRUSTED_PROXY_COUNT = int(os.environ.get("AUDIT_TRUSTED_PROXY_COUNT", "0"))
 AUDIT_LOG_STRICT = False
+AUDIT_LOG_RETENTION_DAYS = int(os.environ.get("AUDIT_LOG_RETENTION_DAYS", "90"))

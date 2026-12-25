@@ -1,6 +1,6 @@
 """Database-backed authorization service."""
 
-from app.authz.models import RolePermission, UserRole
+from app.authz.models import Permission, RolePermission, UserRole
 from django.core.cache import cache
 
 
@@ -27,23 +27,32 @@ class PermissionEnforcementService:
         if cached_permissions is not None:
             return cached_permissions
 
-        # Filter out soft-deleted records (deleted_at__isnull=True)
-        active_role_ids = UserRole.objects.filter(
-            user=user,
-            deleted_at__isnull=True,
-            role__deleted_at__isnull=True,
-        ).values_list("role_id", flat=True)
-
-        permissions = set(
-            RolePermission.objects.filter(
-                role_id__in=active_role_ids,
+        # If user is a superuser, grant all active permissions defined in the system
+        if getattr(user, "is_superuser", False):
+            permissions = set(
+                Permission.objects.filter(
+                    deleted_at__isnull=True
+                ).values_list("code", flat=True)
+            )
+        else:
+            # Filter out soft-deleted records (deleted_at__isnull=True)
+            active_role_ids = UserRole.objects.filter(
+                user=user,
                 deleted_at__isnull=True,
-                permission__deleted_at__isnull=True,
-            ).values_list("permission__code", flat=True)
-        )
+                role__deleted_at__isnull=True,
+            ).values_list("role_id", flat=True)
+
+            permissions = set(
+                RolePermission.objects.filter(
+                    role_id__in=active_role_ids,
+                    deleted_at__isnull=True,
+                    permission__deleted_at__isnull=True,
+                ).values_list("permission__code", flat=True)
+            )
 
         cache.set(cache_key, permissions, timeout=self.CACHE_TIMEOUT)
         return permissions
+
 
     def has_permission(self, user, permission_code: str) -> bool:
         """Return whether ``user`` has the requested permission code."""

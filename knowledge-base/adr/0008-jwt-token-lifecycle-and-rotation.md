@@ -94,3 +94,23 @@ Adopt Option A: SimpleJWT with Token Rotation, Database Blacklist, and Custom Ge
 
 ## 10. Review Trigger
 Reopen if authentication volume exceeds 500 auth requests/second where relational database token blacklisting causes I/O bottlenecks, prompting transition to Redis-backed bloom filter/cache revocation.
+
+## 11. Amendments / Updates — Issue #147 (2026-12-20)
+
+Refresh token transport is changed from a JavaScript-readable response body to an
+`HttpOnly` cookie to reduce XSS session-hijacking risk:
+
+1. `POST /api/auth/login` sets the refresh token in a cookie with `HttpOnly`,
+   `Secure` (disabled in debug/test environments), `SameSite=Lax`, and
+   `Path=/api/auth/`. The JSON response contains only `access`.
+2. `POST /api/auth/refresh` reads the refresh token from the cookie first, with
+   a temporary JSON body fallback for backward compatibility. The rotated refresh
+   token is written back via `Set-Cookie`; the JSON response is `{ "access": ... }`.
+3. `DELETE /api/auth/refresh` clears the refresh cookie and blacklists the
+   presented token to support real logout.
+4. The frontend keeps only the access token in memory and sends
+   `credentials: "include"` on refresh/logout requests. Refresh tokens are never
+   written to `localStorage` or `sessionStorage`.
+5. Separate-origin deployments must enable `CORS_ALLOW_CREDENTIALS` and list
+   explicit `CORS_ALLOWED_ORIGINS`. The current same-origin proxy topology
+   (ADR 0005) does not require CORS changes.

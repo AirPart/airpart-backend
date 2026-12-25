@@ -43,6 +43,12 @@ function extractErrorMessage(payload: unknown): string | null {
   return null;
 }
 
+function defaultCredentials(path: string): RequestCredentials {
+  return path === "/auth/login" || path === "/auth/refresh"
+    ? "include"
+    : "same-origin";
+}
+
 export async function httpRequest<T>(
   path: string,
   init: HttpRequestInit = {},
@@ -51,7 +57,7 @@ export async function httpRequest<T>(
     method = "GET",
     body,
     accessToken,
-    credentials = "same-origin",
+    credentials = defaultCredentials(path),
     signal,
   } = init;
 

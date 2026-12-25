@@ -8,8 +8,11 @@ import {
   type ReactNode,
 } from "react";
 import type { UserDto } from "@airpart/api-types";
-import { refreshAccessToken, setAccessToken } from "../../lib/api-client";
-import { tokenStorage } from "../../lib/token-storage";
+import {
+  logoutRequest,
+  refreshAccessToken,
+  setAccessToken,
+} from "../../lib/api-client";
 import { fetchCurrentUser, loginRequest } from "./auth-api";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
@@ -47,7 +50,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         if (cancelled) return;
         setAccessToken(null);
-        tokenStorage.clear();
         setStatus("anonymous");
       }
     })();
@@ -60,7 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, password: string) => {
     const tokens = await loginRequest({ username, password });
     setAccessToken(tokens.access);
-    tokenStorage.setRefreshToken(tokens.refresh);
 
     const me = await fetchCurrentUser(tokens.access);
     setUser(me);
@@ -68,8 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    setAccessToken(null);
-    tokenStorage.clear();
+    void logoutRequest();
     setUser(null);
     setStatus("anonymous");
   }, []);

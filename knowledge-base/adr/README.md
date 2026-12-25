@@ -45,17 +45,27 @@ Files beginning with `_` are not records. `_TEMPLATE.md` is the template.
 Status is one of **Proposed**, **Accepted**, **Rejected**, or
 **Superseded by ADR-NNNN**.
 
-| ID   | Title                                       | Status   | Date       | File                                                                                                   |
-| ---- | ------------------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| 0000 | Record architecture decisions               | Accepted | 2026-11-16 | [`0000-example.md`](./0000-example.md)                                                                 |
-| 0001 | Auth and RBAC stack                         | Accepted | 2026-11-15 | [`0001-auth-rbac-stack.md`](./0001-auth-rbac-stack.md)                                                 |
-| 0002 | Database Engine                             | Proposed | 2026-11-15 | [`0002-database-engine.md`](./0002-database-engine.md)                                                 |
-| 0003 | Define Auth and RBAC Persistance Schema     | Proposed | 2026-11-17 | [`0003-auth-persistence-schema.md`](./0003-auth-persistence-schema.md)                                 |
-| 0004 | Adopt Monorepo Layout with Shared API Types | Proposed | 2026-11-18 | [`0004-monorepo-and-shared-types-architecture.md`](./0004-monorepo-and-shared-types-architecture.md)   |
-| 0005 | Frontend Serving And Container Topology     | Proposed | 2026-11-20 | [`0005-frontend-serving-and-container-topology.md`](./0005-frontend-serving-and-container-topology.md) |
-| 0006 | Auth audit log and retention                | Accepted | 2026-11-21 | [`0006-auth-audit-log-and-retention.md`](./0006-auth-audit-log-and-retention.md)                       |
-| 0007 | Adopt Vitest and React Testing Library      | Proposed | 2026-11-26 | [`0007-adopt-vitest-and-react-testing-library.md`](./0007-adopt-vitest-and-react-testing-library.md)   |
-| 0008 | JWT Token Lifecycle, Rotation, and Rate Limiting | Accepted | 2026-12-08 | [`0008-jwt-token-lifecycle-and-rotation.md`](./0008-jwt-token-lifecycle-and-rotation.md) |
+| ID   | Title                                                              | Status   | Date       | File                                                                                                                         |
+| ---- | ------------------------------------------------------------------ | -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 0000 | Record architecture decisions                                      | Accepted | 2026-11-16 | [`0000-example.md`](./0000-example.md)                                                                                       |
+| 0001 | Auth and RBAC stack                                                | Accepted | 2026-11-15 | [`0001-auth-rbac-stack.md`](./0001-auth-rbac-stack.md)                                                                       |
+| 0002 | Database Engine                                                    | Proposed | 2026-11-15 | [`0002-database-engine.md`](./0002-database-engine.md)                                                                       |
+| 0003 | Define Auth and RBAC Persistance Schema                            | Proposed | 2026-11-17 | [`0003-auth-persistence-schema.md`](./0003-auth-persistence-schema.md)                                                       |
+| 0004 | Adopt Monorepo Layout with Shared API Types                        | Proposed | 2026-11-18 | [`0004-monorepo-and-shared-types-architecture.md`](./0004-monorepo-and-shared-types-architecture.md)                         |
+| 0005 | Frontend Serving And Container Topology                            | Proposed | 2026-11-20 | [`0005-frontend-serving-and-container-topology.md`](./0005-frontend-serving-and-container-topology.md)                       |
+| 0006 | Auth audit log and retention                                       | Accepted | 2026-11-21 | [`0006-auth-audit-log-and-retention.md`](./0006-auth-audit-log-and-retention.md)                                             |
+| 0007 | Adopt Vitest and React Testing Library                             | Proposed | 2026-11-26 | [`0007-adopt-vitest-and-react-testing-library.md`](./0007-adopt-vitest-and-react-testing-library.md)                         |
+| 0008 | JWT Token Lifecycle, Rotation, and Rate Limiting                   | Accepted | 2026-12-08 | [`0008-jwt-token-lifecycle-and-rotation.md`](./0008-jwt-token-lifecycle-and-rotation.md)                                     |
+| 0009 | RBAC Domain Service Enforcement and Invalidation Caching           | Accepted | 2026-12-10 | [`0009-rbac-service-enforcement-and-caching.md`](0009-rbac-service-enforcement-and-caching.md)                               |
+| 0010 | Frontend Authorization Contract, Permission Hook, and Route Guards | Accepted | 2026-12-12 | [`0010-frontend-authorization-contract-and-route-guards.md`](0010-frontend-authorization-contract-and-route-guards.md)       |
+| 0011 | RBAC Permission Code Inventory, Shared Types, and Drift Detection  | Accepted | 2026-12-15 | [`0011-rbac-permission-code-inventory-and-drift-detection.md`](./0011-rbac-permission-code-inventory-and-drift-detection.md) |
+| 0012 | Role Assignment Source of Truth and Synchronization Strategy       | Accepted | 2026-12-19 | [`0012-role-assignment-source-of-truth.md`](./0012-role-assignment-source-of-truth.md)                                       |
+| 0013 | End-to-End Authentication and RBAC Testing Strategy                | Accepted | 2026-12-19 | [`0013-end-to-end-auth-rbac-testing.md`](./0013-end-to-end-auth-rbac-testing.md)                                             |
+| 0014 | Frontend Design System Without New Runtime Dependencies            | Accepted | 2026-12-19 | [`0014-frontend-design-system-without-new-dependencies.md`](./0014-frontend-design-system-without-new-dependencies.md)       |
+| 0015 | Demo-First UI Slices for Pending Backend APIs                      | Accepted | 2026-12-19 | [`0015-demo-first-ui-for-pending-backend-apis.md`](./0015-demo-first-ui-for-pending-backend-apis.md)                         |
+| 0016 | Inventory structure and deactivation | Accepted | 2026-12-25 | [`0016-inventory-structure.md`][adr-0016] |
+
+[adr-0016]: ./0016-inventory-structure.md
 
 > Update this table in the same commit that adds or changes a record. An index
 > that lags behind is worse than no index.

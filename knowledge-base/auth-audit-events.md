@@ -12,13 +12,11 @@ deliberately not covered. Companion to
 | `login_success` | `audit_session_login_success` receiver        | `app/accounts/signals.py`     | Django admin / any `django.contrib.auth.login()` call.                              |
 | `login_failed`  | `AuditedTokenObtainPairSerializer.validate()` | `app/accounts/serializers.py` | JWT path. Written immediately.                                                      |
 | `login_failed`  | `audit_login_failure` receiver                | `app/accounts/signals.py`     | Fires for both paths; skips `/api/auth/login` to avoid a duplicate row.             |
+| `password_changed` | `ChangePasswordView.post()`               | `app/accounts/views.py`       | `POST /api/auth/change-password`. Deferred with `transaction.on_commit`.            |
+| `password_change_failed` | `ChangePasswordView._record_failed_attempt()` | `app/accounts/views.py`  | Written immediately with `reason` (`wrong_old_password` or `invalid_new_password`). |
+| `role_assigned` | `RoleAssignmentService.assign_role_to_user()` | `app/authz/services/role_service.py` | `POST /api/authz/users/{id}/roles/`. Written only when a new `UserRole` row is created. |
 
-## Not recorded (and why)
-
-| Event              | Reason                                                           | Tracking |
-| ------------------ | ---------------------------------------------------------------- | -------- |
-| `password_changed` | `POST /api/auth/change-password`                                 | #114     |
-| `role_assigned`    | No runtime role-assignment path; role source of truth unresolved | #115     |
+## Details
 
 ### `password_changed`
 
@@ -58,9 +56,9 @@ layer in `services/audit.py` is a safety net, not a licence to pass secrets.
 2. **No rate limiting.** This endpoint is a password-guessing oracle for
    anyone holding a stolen access token. Follow-up:
    `feat(security): add rate limiting to auth endpoints`.
-3. **Failed attempts are not audited.** A wrong `old_password` produces a
-   `400` and no row. Follow-up:
-   `feat(auth): audit failed password-change attempts` (high priority).
+3. **Failed attempts use a separate event type.** A wrong `old_password` or
+   invalid `new_password` records `password_change_failed` with a `reason`, not
+   `password_changed`.
 
 ## Invariants
 
@@ -71,3 +69,15 @@ layer in `services/audit.py` is a safety net, not a licence to pass secrets.
 - No password, password hash or token ever reaches `metadata`.
 - An audit failure never breaks the originating request (fail-open unless
   `AUDIT_LOG_STRICT` is set).
+
+## Test coverage (Issue #110)
+
+| Area | Test file |
+| ---- | --------- |
+| All four events record type, user, timestamp, IP, User-Agent | `backend/app/tests/test_audit_event_recording.py` |
+| Redaction of `password`, `password_hash`, `access_token`, `refresh_token` | `test_audit_event_recording.py`, `test_audit_redaction.py`, `test_audit_service.py` |
+| Full-record JSON serialization leak scan | `backend/app/tests/test_audit_event_recording.py` |
+| Log API authorization, filters, pagination, read-only methods | `backend/app/tests/test_audit_log_api.py` |
+| Purge 89/91-day boundary, configurable window, dry-run | `backend/app/tests/test_purge_audit_logs.py` |
+
+Run the suite with `cd backend && .venv/bin/python -m pytest -q`.
