@@ -63,6 +63,9 @@ Status is one of **Proposed**, **Accepted**, **Rejected**, or
 | 0013 | End-to-End Authentication and RBAC Testing Strategy                | Accepted | 2026-12-19 | [`0013-end-to-end-auth-rbac-testing.md`](./0013-end-to-end-auth-rbac-testing.md)                                             |
 | 0014 | Frontend Design System Without New Runtime Dependencies            | Accepted | 2026-12-19 | [`0014-frontend-design-system-without-new-dependencies.md`](./0014-frontend-design-system-without-new-dependencies.md)       |
 | 0015 | Demo-First UI Slices for Pending Backend APIs                      | Accepted | 2026-12-19 | [`0015-demo-first-ui-for-pending-backend-apis.md`](./0015-demo-first-ui-for-pending-backend-apis.md)                         |
+| 0016 | Inventory structure and deactivation | Accepted | 2026-12-25 | [`0016-inventory-structure.md`][adr-0016] |
+
+[adr-0016]: ./0016-inventory-structure.md
 
 > Update this table in the same commit that adds or changes a record. An index
 > that lags behind is worse than no index.
