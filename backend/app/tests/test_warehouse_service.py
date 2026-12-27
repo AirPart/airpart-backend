@@ -230,6 +230,36 @@ def test_update_warehouse_rejects_unsaved_or_inactive_warehouse(manager, warehou
 
 
 @pytest.mark.django_db
+def test_update_warehouse_allows_non_manager_updates_when_manager_is_inactive(
+    manager,
+    warehouse,
+):
+    manager.is_active = False
+    manager.save(update_fields=["is_active"])
+
+    updated = WarehouseService.update_warehouse(warehouse, name="  North Hub  ")
+
+    assert updated.name == "North Hub"
+    stored = Warehouse.objects.select_related("manager").get(pk=warehouse.pk)
+    assert stored.name == "North Hub"
+    assert stored.manager_id == manager.pk
+    assert stored.manager.is_active is False
+
+
+@pytest.mark.django_db
+def test_update_warehouse_rejects_deactivation_after_instance_was_loaded(warehouse):
+    Warehouse.objects.filter(pk=warehouse.pk).update(is_active=False)
+
+    with pytest.raises(ValidationError) as exc_info:
+        WarehouseService.update_warehouse(warehouse, name="North Hub")
+
+    assert "warehouse" in exc_info.value.message_dict
+    stored = Warehouse.objects.get(pk=warehouse.pk)
+    assert stored.name == "Central Warehouse"
+    assert stored.is_active is False
+
+
+@pytest.mark.django_db
 def test_deactivate_warehouse_soft_deletes_and_preserves_history(manager, warehouse):
     original_created_at = warehouse.created_at
 

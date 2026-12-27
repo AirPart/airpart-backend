@@ -109,27 +109,52 @@ class WarehouseService:
         address: str | None = None,
         manager: object = _UNSET,
     ) -> Warehouse:
-        validate_warehouse_active(warehouse)
+        if not isinstance(warehouse, Warehouse) or warehouse.pk is None:
+            raise ValidationError(
+                {"warehouse": "Warehouse must be a saved warehouse."}
+            )
 
-        previous_name = warehouse.name
-        previous_address = warehouse.address
-        previous_manager = warehouse.manager
-        previous_manager_id = warehouse.manager_id
-        try:
-            if name is not None:
-                warehouse.name = name
-            if address is not None:
-                warehouse.address = address
-            if manager is not _UNSET:
-                validate_warehouse_manager(manager)
-                warehouse.manager = manager
-            return cls._validate_and_save(warehouse)
-        except ValidationError:
-            warehouse.name = previous_name
-            warehouse.address = previous_address
-            warehouse.manager_id = previous_manager_id
-            warehouse.manager = previous_manager
-            raise
+        with transaction.atomic():
+            current = (
+                Warehouse.objects.select_for_update()
+                .only("pk", "is_active")
+                .filter(pk=warehouse.pk)
+                .first()
+            )
+            if current is None:
+                raise ValidationError(
+                    {"warehouse": "The selected warehouse does not exist."}
+                )
+            if not current.is_active or not warehouse.is_active:
+                raise ValidationError(
+                    {
+                        "warehouse": (
+                            "Inactive warehouses cannot be used for new operations "
+                            "or assignments."
+                        )
+                    }
+                )
+
+            previous_name = warehouse.name
+            previous_address = warehouse.address
+            previous_manager = warehouse.manager
+            previous_manager_id = warehouse.manager_id
+            try:
+                if manager is not _UNSET:
+                    validate_warehouse_manager(manager)
+                if name is not None:
+                    warehouse.name = name
+                if address is not None:
+                    warehouse.address = address
+                if manager is not _UNSET:
+                    warehouse.manager = manager
+                return cls._validate_and_save(warehouse)
+            except ValidationError:
+                warehouse.name = previous_name
+                warehouse.address = previous_address
+                warehouse.manager_id = previous_manager_id
+                warehouse.manager = previous_manager
+                raise
 
     @classmethod
     def deactivate_warehouse(cls, warehouse: Warehouse) -> Warehouse:
@@ -138,21 +163,22 @@ class WarehouseService:
                 {"warehouse": "Warehouse must be a saved warehouse."}
             )
 
-        is_active = (
-            Warehouse.objects.filter(pk=warehouse.pk)
-            .values_list("is_active", flat=True)
-            .first()
-        )
-        if is_active is None:
-            raise ValidationError(
-                {"warehouse": "The selected warehouse does not exist."}
-            )
-        if not is_active:
-            warehouse.is_active = False
-            return warehouse
-
-        warehouse.is_active = False
         with transaction.atomic():
+            current = (
+                Warehouse.objects.select_for_update()
+                .only("pk", "is_active")
+                .filter(pk=warehouse.pk)
+                .first()
+            )
+            if current is None:
+                raise ValidationError(
+                    {"warehouse": "The selected warehouse does not exist."}
+                )
+            if not current.is_active:
+                warehouse.is_active = False
+                return warehouse
+
+            warehouse.is_active = False
             warehouse.save(update_fields=["is_active", "updated_at"])
         return warehouse
 
@@ -165,7 +191,6 @@ class WarehouseService:
     def _validate_and_save(cls, warehouse: Warehouse) -> Warehouse:
         warehouse.name = validate_warehouse_name(warehouse.name)
         warehouse.address = validate_warehouse_address(warehouse.address)
-        validate_warehouse_manager(warehouse.manager)
 
         with transaction.atomic():
             warehouse.full_clean()
