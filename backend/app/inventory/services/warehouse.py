@@ -45,8 +45,8 @@ def validate_warehouse_address(address: str) -> str:
     return normalized
 
 
-def validate_warehouse_manager(manager) -> None:
-    """Validate that the manager is a saved, existing, active user."""
+def validate_warehouse_manager(manager, *, lock: bool = False) -> None:
+    """Validate the manager, optionally locking its row inside a transaction."""
     if manager is None:
         raise ValidationError({"manager": "Manager is required."})
 
@@ -56,15 +56,20 @@ def validate_warehouse_manager(manager) -> None:
     if manager.pk is None:
         raise ValidationError({"manager": "Manager must be a saved user."})
 
-    is_active = (
-        user_model.objects.filter(pk=manager.pk)
-        .values_list("is_active", flat=True)
-        .first()
-    )
+    queryset = user_model.objects.filter(pk=manager.pk)
+    if lock:
+        queryset = queryset.select_for_update()
+    is_active = queryset.values_list("is_active", flat=True).first()
     if is_active is None:
         raise ValidationError({"manager": "The selected manager does not exist."})
     if not is_active:
         raise ValidationError({"manager": "Warehouse manager must be active."})
+
+
+def _is_manager_integrity_error(exc: IntegrityError) -> bool:
+    cause = exc.__cause__
+    constraint = getattr(getattr(cause, "diag", None), "constraint_name", "") or ""
+    return "manager" in f"{constraint} {exc} {cause}".lower()
 
 
 def validate_warehouse_active(warehouse: Warehouse) -> Warehouse:
@@ -96,9 +101,10 @@ class WarehouseService:
 
     @classmethod
     def create_warehouse(cls, name: str, address: str, manager) -> Warehouse:
-        validate_warehouse_manager(manager)
-        warehouse = Warehouse(name=name, address=address, manager=manager)
-        return cls._validate_and_save(warehouse)
+        with transaction.atomic():
+            validate_warehouse_manager(manager, lock=True)
+            warehouse = Warehouse(name=name, address=address, manager=manager)
+            return cls._validate_and_save(warehouse)
 
     @classmethod
     def update_warehouse(
@@ -135,7 +141,7 @@ class WarehouseService:
                 )
 
             if manager is not _UNSET:
-                validate_warehouse_manager(manager)
+                validate_warehouse_manager(manager, lock=True)
                 current.manager = manager
             if name is not None:
                 current.name = name
@@ -183,7 +189,9 @@ class WarehouseService:
                 warehouse.full_clean()
                 warehouse.save()
         except IntegrityError as exc:
-            raise ValidationError(
-                {"manager": "The selected manager does not exist."}
-            ) from exc
+            if _is_manager_integrity_error(exc):
+                raise ValidationError(
+                    {"manager": "The selected manager does not exist."}
+                ) from exc
+            raise
         return warehouse

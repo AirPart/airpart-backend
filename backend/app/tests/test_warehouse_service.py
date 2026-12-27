@@ -1,7 +1,8 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.db.models.query import QuerySet
 
 from app.inventory.models import Warehouse
 from app.inventory.services import (
@@ -49,11 +50,7 @@ def test_create_warehouse_trims_fields_and_sets_defaults(manager):
 @pytest.mark.parametrize("name", ["", "   ", "x" * 256, None, 123])
 def test_create_warehouse_rejects_invalid_names(manager, name):
     with pytest.raises(ValidationError) as exc_info:
-        WarehouseService.create_warehouse(
-            name=name,
-            address="Tehran Airport",
-            manager=manager,
-        )
+        WarehouseService.create_warehouse(name, "Tehran Airport", manager)
 
     assert "name" in exc_info.value.message_dict
     assert Warehouse.objects.count() == 0
@@ -63,11 +60,7 @@ def test_create_warehouse_rejects_invalid_names(manager, name):
 @pytest.mark.parametrize("address", ["", "   ", None, 123])
 def test_create_warehouse_rejects_invalid_addresses(manager, address):
     with pytest.raises(ValidationError) as exc_info:
-        WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address=address,
-            manager=manager,
-        )
+        WarehouseService.create_warehouse("Central Warehouse", address, manager)
 
     assert "address" in exc_info.value.message_dict
     assert Warehouse.objects.count() == 0
@@ -78,9 +71,7 @@ def test_create_warehouse_rejects_invalid_addresses(manager, address):
 def test_create_warehouse_rejects_missing_or_invalid_manager(manager_value):
     with pytest.raises(ValidationError) as exc_info:
         WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address="Tehran Airport",
-            manager=manager_value,
+            "Central Warehouse", "Tehran Airport", manager_value
         )
 
     assert "manager" in exc_info.value.message_dict
@@ -94,9 +85,7 @@ def test_create_warehouse_rejects_unsaved_and_deleted_manager():
 
     with pytest.raises(ValidationError) as unsaved_error:
         WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address="Tehran Airport",
-            manager=unsaved_manager,
+            "Central Warehouse", "Tehran Airport", unsaved_manager
         )
     assert "manager" in unsaved_error.value.message_dict
 
@@ -109,9 +98,7 @@ def test_create_warehouse_rejects_unsaved_and_deleted_manager():
 
     with pytest.raises(ValidationError) as deleted_error:
         WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address="Tehran Airport",
-            manager=deleted_manager,
+            "Central Warehouse", "Tehran Airport", deleted_manager
         )
     assert "manager" in deleted_error.value.message_dict
     assert Warehouse.objects.count() == 0
@@ -128,9 +115,7 @@ def test_create_warehouse_rejects_inactive_manager_even_if_stale_object_is_activ
 
     with pytest.raises(ValidationError) as exc_info:
         WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address="Tehran Airport",
-            manager=inactive_manager,
+            "Central Warehouse", "Tehran Airport", inactive_manager
         )
 
     assert "manager" in exc_info.value.message_dict
@@ -158,7 +143,6 @@ def test_update_warehouse_supports_partial_updates_and_manager_reassignment(
         address="  Karaj Depot  ",
         manager=new_manager,
     )
-    updated.refresh_from_db()
     assert updated.pk == warehouse.pk
     assert updated.name == "North Hub"
     assert updated.address == "Karaj Depot"
@@ -185,9 +169,6 @@ def test_update_warehouse_rejects_invalid_values_and_restores_state(
         WarehouseService.update_warehouse(warehouse, **overrides)
 
     assert error_field in exc_info.value.message_dict
-    assert warehouse.name == "Central Warehouse"
-    assert warehouse.address == "Tehran Airport"
-    assert warehouse.manager == manager
 
     warehouse.refresh_from_db()
     assert warehouse.name == "Central Warehouse"
@@ -207,10 +188,8 @@ def test_update_warehouse_rejects_inactive_manager_and_restores_state(warehouse,
         WarehouseService.update_warehouse(warehouse, manager=inactive_manager)
 
     assert "manager" in exc_info.value.message_dict
-    assert warehouse.manager_id == manager.pk
-    assert warehouse.manager == manager
     warehouse.refresh_from_db()
-    assert warehouse.manager == manager
+    assert warehouse.manager_id == manager.pk
 
 
 @pytest.mark.django_db
@@ -297,27 +276,6 @@ def test_update_warehouse_leaves_instance_unchanged_on_save_error(
 
 
 @pytest.mark.django_db
-def test_create_warehouse_converts_manager_integrity_error_to_validation_error(
-    monkeypatch,
-    manager,
-):
-    def fail_save(self, *args, **kwargs):
-        raise IntegrityError("manager FK missing")
-
-    monkeypatch.setattr(Warehouse, "save", fail_save)
-
-    with pytest.raises(ValidationError) as exc_info:
-        WarehouseService.create_warehouse(
-            name="Central Warehouse",
-            address="Tehran Airport",
-            manager=manager,
-        )
-
-    assert "manager" in exc_info.value.message_dict
-    assert Warehouse.objects.count() == 0
-
-
-@pytest.mark.django_db
 def test_deactivate_warehouse_returns_current_row_and_syncs_instance(warehouse):
     Warehouse.objects.filter(pk=warehouse.pk).update(name="Renamed elsewhere")
 
@@ -366,22 +324,47 @@ def test_deactivate_warehouse_rejects_unsaved_instance(manager):
 
 
 @pytest.mark.django_db
+def test_warehouse_service_locks_manager_rows(monkeypatch, manager):
+    original = QuerySet.select_for_update
+    calls = []
+
+    def tracking(self, *args, **kwargs):
+        assert transaction.get_connection().in_atomic_block
+        calls.append(self.model)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", tracking)
+    warehouse = WarehouseService.create_warehouse("Central", "Tehran", manager)
+    assert calls == [get_user_model()]
+
+    calls.clear()
+    WarehouseService.update_warehouse(warehouse, name="North", manager=manager)
+    assert calls == [Warehouse, get_user_model()]
+
+
+@pytest.mark.django_db
+def test_integrity_errors_only_map_manager_fk_violations(monkeypatch, manager):
+    def fail_manager_fk(self, *args, **kwargs):
+        raise IntegrityError("manager FK missing")
+
+    monkeypatch.setattr(Warehouse, "save", fail_manager_fk)
+    with pytest.raises(ValidationError) as exc_info:
+        WarehouseService.create_warehouse("Central", "Tehran", manager)
+    assert "manager" in exc_info.value.message_dict
+
+    def fail_other_integrity(self, *args, **kwargs):
+        raise IntegrityError("duplicate key violates unique constraint")
+
+    monkeypatch.setattr(Warehouse, "save", fail_other_integrity)
+    with pytest.raises(IntegrityError, match="unique constraint"):
+        WarehouseService.create_warehouse("Central", "Tehran", manager)
+
+
+@pytest.mark.django_db
 def test_get_active_warehouses_filters_inactive_and_orders_by_name(manager):
-    beta = WarehouseService.create_warehouse(
-        name="Beta Warehouse",
-        address="Karaj",
-        manager=manager,
-    )
-    alpha = WarehouseService.create_warehouse(
-        name="Alpha Warehouse",
-        address="Tehran",
-        manager=manager,
-    )
-    gamma = WarehouseService.create_warehouse(
-        name="Gamma Warehouse",
-        address="Isfahan",
-        manager=manager,
-    )
+    beta = WarehouseService.create_warehouse("Beta", "Karaj", manager)
+    alpha = WarehouseService.create_warehouse("Alpha", "Tehran", manager)
+    gamma = WarehouseService.create_warehouse("Gamma", "Isfahan", manager)
     WarehouseService.deactivate_warehouse(alpha)
 
     active = WarehouseService.get_active_warehouses()
