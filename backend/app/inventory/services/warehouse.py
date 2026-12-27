@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from app.inventory.models import Warehouse
 
@@ -141,7 +141,9 @@ class WarehouseService:
                 current.name = name
             if address is not None:
                 current.address = address
-            return cls._validate_and_save(current)
+            cls._validate_and_save(current)
+        warehouse.refresh_from_db()
+        return warehouse
 
     @classmethod
     def deactivate_warehouse(cls, warehouse: Warehouse) -> Warehouse:
@@ -153,7 +155,6 @@ class WarehouseService:
         with transaction.atomic():
             current = (
                 Warehouse.objects.select_for_update()
-                .only("pk", "is_active")
                 .filter(pk=warehouse.pk)
                 .first()
             )
@@ -161,12 +162,10 @@ class WarehouseService:
                 raise ValidationError(
                     {"warehouse": "The selected warehouse does not exist."}
                 )
-            if not current.is_active:
-                warehouse.is_active = False
-                return warehouse
-
-            warehouse.is_active = False
-            warehouse.save(update_fields=["is_active", "updated_at"])
+            if current.is_active:
+                current.is_active = False
+                current.save(update_fields=["is_active", "updated_at"])
+        warehouse.refresh_from_db()
         return warehouse
 
     @classmethod
@@ -179,7 +178,12 @@ class WarehouseService:
         warehouse.name = validate_warehouse_name(warehouse.name)
         warehouse.address = validate_warehouse_address(warehouse.address)
 
-        with transaction.atomic():
-            warehouse.full_clean()
-            warehouse.save()
+        try:
+            with transaction.atomic():
+                warehouse.full_clean()
+                warehouse.save()
+        except IntegrityError as exc:
+            raise ValidationError(
+                {"manager": "The selected manager does not exist."}
+            ) from exc
         return warehouse

@@ -1,6 +1,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 
 from app.inventory.models import Warehouse
 from app.inventory.services import (
@@ -266,6 +267,7 @@ def test_update_warehouse_preserves_unrelated_concurrent_field_changes(warehouse
 
     updated = WarehouseService.update_warehouse(stale_instance, name="North Hub")
 
+    assert updated is stale_instance
     assert updated.name == "North Hub"
     assert updated.address == "Updated elsewhere"
     stored = Warehouse.objects.get(pk=warehouse.pk)
@@ -292,6 +294,41 @@ def test_update_warehouse_leaves_instance_unchanged_on_save_error(
     assert warehouse.manager == manager
     stored = Warehouse.objects.get(pk=warehouse.pk)
     assert stored.name == "Central Warehouse"
+
+
+@pytest.mark.django_db
+def test_create_warehouse_converts_manager_integrity_error_to_validation_error(
+    monkeypatch,
+    manager,
+):
+    def fail_save(self, *args, **kwargs):
+        raise IntegrityError("manager FK missing")
+
+    monkeypatch.setattr(Warehouse, "save", fail_save)
+
+    with pytest.raises(ValidationError) as exc_info:
+        WarehouseService.create_warehouse(
+            name="Central Warehouse",
+            address="Tehran Airport",
+            manager=manager,
+        )
+
+    assert "manager" in exc_info.value.message_dict
+    assert Warehouse.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_deactivate_warehouse_returns_current_row_and_syncs_instance(warehouse):
+    Warehouse.objects.filter(pk=warehouse.pk).update(name="Renamed elsewhere")
+
+    deactivated = WarehouseService.deactivate_warehouse(warehouse)
+
+    assert deactivated is warehouse
+    assert deactivated.name == "Renamed elsewhere"
+    assert deactivated.is_active is False
+    stored = Warehouse.objects.get(pk=warehouse.pk)
+    assert stored.name == "Renamed elsewhere"
+    assert stored.is_active is False
 
 
 @pytest.mark.django_db
