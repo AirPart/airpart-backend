@@ -117,7 +117,6 @@ class WarehouseService:
         with transaction.atomic():
             current = (
                 Warehouse.objects.select_for_update()
-                .only("pk", "is_active")
                 .filter(pk=warehouse.pk)
                 .first()
             )
@@ -135,26 +134,14 @@ class WarehouseService:
                     }
                 )
 
-            previous_name = warehouse.name
-            previous_address = warehouse.address
-            previous_manager = warehouse.manager
-            previous_manager_id = warehouse.manager_id
-            try:
-                if manager is not _UNSET:
-                    validate_warehouse_manager(manager)
-                if name is not None:
-                    warehouse.name = name
-                if address is not None:
-                    warehouse.address = address
-                if manager is not _UNSET:
-                    warehouse.manager = manager
-                return cls._validate_and_save(warehouse)
-            except ValidationError:
-                warehouse.name = previous_name
-                warehouse.address = previous_address
-                warehouse.manager_id = previous_manager_id
-                warehouse.manager = previous_manager
-                raise
+            if manager is not _UNSET:
+                validate_warehouse_manager(manager)
+                current.manager = manager
+            if name is not None:
+                current.name = name
+            if address is not None:
+                current.address = address
+            return cls._validate_and_save(current)
 
     @classmethod
     def deactivate_warehouse(cls, warehouse: Warehouse) -> Warehouse:

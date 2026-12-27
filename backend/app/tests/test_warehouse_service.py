@@ -260,6 +260,41 @@ def test_update_warehouse_rejects_deactivation_after_instance_was_loaded(warehou
 
 
 @pytest.mark.django_db
+def test_update_warehouse_preserves_unrelated_concurrent_field_changes(warehouse):
+    stale_instance = Warehouse.objects.get(pk=warehouse.pk)
+    Warehouse.objects.filter(pk=warehouse.pk).update(address="Updated elsewhere")
+
+    updated = WarehouseService.update_warehouse(stale_instance, name="North Hub")
+
+    assert updated.name == "North Hub"
+    assert updated.address == "Updated elsewhere"
+    stored = Warehouse.objects.get(pk=warehouse.pk)
+    assert stored.name == "North Hub"
+    assert stored.address == "Updated elsewhere"
+
+
+@pytest.mark.django_db
+def test_update_warehouse_leaves_instance_unchanged_on_save_error(
+    monkeypatch,
+    manager,
+    warehouse,
+):
+    def fail_save(self, *args, **kwargs):
+        raise RuntimeError("save failed")
+
+    monkeypatch.setattr(Warehouse, "save", fail_save)
+
+    with pytest.raises(RuntimeError, match="save failed"):
+        WarehouseService.update_warehouse(warehouse, name="North Hub")
+
+    assert warehouse.name == "Central Warehouse"
+    assert warehouse.address == "Tehran Airport"
+    assert warehouse.manager == manager
+    stored = Warehouse.objects.get(pk=warehouse.pk)
+    assert stored.name == "Central Warehouse"
+
+
+@pytest.mark.django_db
 def test_deactivate_warehouse_soft_deletes_and_preserves_history(manager, warehouse):
     original_created_at = warehouse.created_at
 
