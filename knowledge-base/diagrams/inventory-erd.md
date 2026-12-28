@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Related ADR:** [ADR 0016](../adr/0016-inventory-structure.md)
-**Scope:** Warehouse and ProductCategory persistence plus planned inventory references
+**Scope:** Warehouse, ProductCategory, and Part persistence plus planned inventory references
 **Database Targets:** SQLite (local development) / PostgreSQL (production)
 
 ---
@@ -10,8 +10,9 @@
 ## 1. Purpose
 
 This document describes the implemented inventory master-data schema in `app.inventory` and the
-referential-integrity contract for planned `Part` and stock-document models. Entities and
-relations marked `future` are design requirements; they are not migrations that exist yet.
+referential-integrity contract for planned stock-document models. Entities and relations marked
+`future` are design requirements; they are not migrations that exist yet. `Warehouse`,
+`ProductCategory`, and `Part` are implemented.
 
 `accounts_user` represents the existing `AUTH_USER_MODEL` (`accounts.User`) referenced through
 Django's `settings.AUTH_USER_MODEL`.
@@ -22,7 +23,7 @@ Django's `settings.AUTH_USER_MODEL`.
 erDiagram
     accounts_user ||--o{ warehouses : "manages (PROTECT)"
     product_categories ||--o{ product_categories : "parent of (PROTECT)"
-    product_categories ||--o{ parts : "classifies (future, PROTECT)"
+    product_categories ||--o{ parts : "classifies (PROTECT)"
     warehouses ||--o{ stock_documents : "stores (future, PROTECT)"
     stock_documents ||--|{ stock_document_lines : "contains (future)"
     parts ||--o{ stock_document_lines : "referenced by (future, PROTECT)"
@@ -54,8 +55,14 @@ erDiagram
 
     parts {
         bigint id PK
-        string name
-        bigint category_id FK "future, PROTECT"
+        string name "max 255"
+        bigint category_id FK "product_categories.id, nullable, PROTECT"
+        string sku "max 64, unique case-insensitive"
+        string barcode "max 64, unique"
+        string primary_uom "pcs | kg | meters, default pcs"
+        boolean is_active "default true"
+        datetime created_at
+        datetime updated_at
     }
 
     stock_documents {
@@ -112,13 +119,33 @@ Indexes:
 - `cat_active_name_idx` covers `(is_active, name)` for active category lookups.
 - `cat_parent_active_idx` covers `(parent_id, is_active)` for child traversal and active filters.
 
+### 3.3 `parts`
+
+| Field | Definition | Constraints and notes |
+| --- | --- | --- |
+| `id` | `BigAutoField` | Primary key |
+| `name` | `CharField(max_length=255)` | Required |
+| `category_id` | FK to `product_categories.id` | Nullable, `PROTECT`, related `parts` |
+| `sku` | `CharField(max_length=64)` | Required; unique; case-insensitive uniqueness via lower constraint |
+| `barcode` | `CharField(max_length=64)` | Required; unique |
+| `primary_uom` | `CharField(max_length=16)` | Choices `pcs`, `kg`, `meters`; default `pcs` |
+| `is_active` | `BooleanField(default=True)` | Deactivate instead of deleting referenced rows |
+| `created_at` | `DateTimeField(auto_now_add=True)` | Insert timestamp |
+| `updated_at` | `DateTimeField(auto_now=True)` | Update timestamp |
+
+Constraints:
+
+- Field unique constraints reject duplicate `sku` and `barcode` values.
+- `uniq_part_sku_ci`: unique `Lower("sku")` rejects case-only SKU duplicates.
+- Index `part_active_name_idx` covers `(is_active, name)` for active part lookups.
+
 ## 4. Relationships and Future Contract
 
 | Relation | Cardinality | Delete rule | Purpose |
 | --- | --- | --- | --- |
 | `accounts_user` → `warehouses` | 1:N | `PROTECT` | One user can manage many warehouses. |
 | `product_categories` → `product_categories` | 1:N | `PROTECT` | Optional parent/child category hierarchy. |
-| `product_categories` → `parts` (future) | 1:N | `PROTECT` | Classifies parts under a category. |
+| `product_categories` → `parts` | 1:N | `PROTECT` | Classifies parts under a category. |
 | `warehouses` → `stock_documents` (future) | 1:N | `PROTECT` | Inbound/outbound document warehouse. |
 | `parts` → `stock_document_lines` (future) | 1:N | `PROTECT` | Line references the part. |
 | `stock_documents` → `stock_document_lines` (future) | 1:N | Composition | Document owns its lines. |
@@ -143,5 +170,7 @@ rendering, but the protected FK remains the source of truth.
 - [ADR 0016 — Inventory Structure Model and Deactivation Semantics](../adr/0016-inventory-structure.md)
 - `backend/app/inventory/models.py`
 - `backend/app/inventory/migrations/0001_initial.py`
+- `backend/app/inventory/migrations/0002_part.py`
 - Issue #213: https://github.com/AirPart/airpart-backend/issues/213
 - Issue #214: https://github.com/AirPart/airpart-backend/issues/214
+- Issue #243: https://github.com/AirPart/airpart-backend/issues/243

@@ -154,7 +154,37 @@ deactivation.
 
 ## 10. Review Trigger
 
-Reopen this decision when Part or stock-document models are designed, when category depth or
-traversal volume requires a closure table or recursive CTE strategy, when an operational flow needs
-hard-delete or retention exceptions, or when active filtering indexes no longer satisfy query
-plans.
+The Part-model trigger below was resolved by the 2026-12-28 amendment. Reopen this decision when
+stock-document models are designed, when category depth or traversal volume requires a closure
+table or recursive CTE strategy, when an operational flow needs hard-delete or retention
+exceptions, or when active filtering indexes no longer satisfy query plans.
+
+## 11. Amendments / Updates [2026-12-28 / #243]
+
+### Part master fields, SKU/barcode uniqueness, and primary unit of measure
+
+The future `Part` contract in section 5.6 is now implemented for item-master fields; stock
+documents remain future work.
+
+1. **Part fields.** `Part` stores `name` (`CharField(max_length=255)`), optional `category` FK to
+   `ProductCategory` (`null=True`, `blank=True`, `on_delete=PROTECT`, `related_name="parts"`),
+   `sku` (`CharField(max_length=64)`), `barcode` (`CharField(max_length=64)`), `primary_uom`
+   (`CharField(max_length=16)`, choices `pcs`/`kg`/`meters`, default `pcs`), `is_active`
+   (`default=True`), and `created_at`/`updated_at`. `part_active_name_idx` indexes
+   `(is_active, name)`.
+2. **Uniqueness and normalization.** `sku` and `barcode` are required, trimmed, and unique.
+   SKU uniqueness is case-insensitive through a database unique constraint on `Lower("sku")`
+   plus service validation; barcode duplicates are rejected by the unique constraint and service.
+   Duplicate or invalid values raise field-specific `ValidationError` messages.
+3. **Unit-of-measure validation and exposure.** `UnitOfMeasure` is the single source of supported
+   values (`pcs`, `kg`, `meters`). Model validation, the service layer, and the DRF serializer
+   reject unsupported values. The API returns both the stored value and display label and exposes
+   the choices endpoint; the parts UI renders a UoM selector and labels stock with the selected
+   unit.
+4. **Service and API.** `PartService` owns create/update validation, duplicate checks, transaction
+   handling, and targeted `IntegrityError` mapping following the warehouse/category services.
+   Protected `/api/parts/` endpoints enforce `parts:read` for reads, `parts:create` for creation,
+   and `parts:update` for updates through the existing RBAC guard.
+5. **Migration and ERD.** Reversible migration `0002_part` adds `inventory_part`; the inventory
+   ERD reflects `Part` as implemented while stock documents remain planned with `PROTECT`
+   references.
