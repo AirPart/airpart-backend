@@ -1,6 +1,15 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
+
+
+class UnitOfMeasure(models.TextChoices):
+    """Supported primary units of measure for inventory parts."""
+
+    PIECES = "pcs", "Pieces"
+    KILOGRAMS = "kg", "Kilograms"
+    METERS = "meters", "Meters"
 
 
 class Warehouse(models.Model):
@@ -108,6 +117,46 @@ class ProductCategory(models.Model):
                 .only("pk", "parent_id")
                 .first()
             )
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Part(models.Model):
+    """Item master record identified by unique SKU and barcode."""
+
+    name = models.CharField(max_length=255)
+    category = models.ForeignKey(
+        ProductCategory,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="parts",
+    )
+    sku = models.CharField(max_length=64, unique=True)
+    barcode = models.CharField(max_length=64, unique=True)
+    primary_uom = models.CharField(
+        max_length=16,
+        choices=UnitOfMeasure.choices,
+        default=UnitOfMeasure.PIECES,
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("name", "id")
+        constraints = [
+            models.UniqueConstraint(
+                Lower("sku"),
+                name="uniq_part_sku_ci",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["is_active", "name"], name="part_active_name_idx"),
+        ]
+        verbose_name = "part"
+        verbose_name_plural = "parts"
 
     def __str__(self) -> str:
         return self.name

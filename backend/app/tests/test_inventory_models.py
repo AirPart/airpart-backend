@@ -5,7 +5,7 @@ from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models.deletion import ProtectedError
 
-from app.inventory.models import ProductCategory, Warehouse
+from app.inventory.models import Part, ProductCategory, UnitOfMeasure, Warehouse
 
 
 @pytest.fixture
@@ -166,8 +166,84 @@ def test_deactivation_preserves_warehouse_and_category_rows(manager):
     assert ProductCategory.objects.get(pk=child.pk).parent == parent
 
 
+@pytest.mark.django_db
+def test_part_defaults_category_relation_and_timestamps():
+    category = ProductCategory.objects.create(name="Avionics")
+    part = Part.objects.create(
+        name="VHF Radio",
+        category=category,
+        sku="RAD-001",
+        barcode="8901234567890",
+    )
+
+    assert part.category == category
+    assert list(category.parts.all()) == [part]
+    assert part.primary_uom == UnitOfMeasure.PIECES
+    assert part.is_active is True
+    assert part.created_at is not None
+    assert part.updated_at is not None
+    assert part.__str__() == "VHF Radio"
+
+
+@pytest.mark.django_db
+def test_part_full_clean_rejects_missing_and_invalid_fields():
+    part = Part(name="", sku="", barcode="", primary_uom="invalid")
+
+    with pytest.raises(ValidationError) as exc_info:
+        part.full_clean()
+
+    errors = exc_info.value.message_dict
+    assert "name" in errors
+    assert "sku" in errors
+    assert "barcode" in errors
+    assert "primary_uom" in errors
+
+
+@pytest.mark.django_db
+def test_part_full_clean_accepts_supported_units():
+    for value in UnitOfMeasure.values:
+        part = Part(
+            name=f"Part {value}",
+            sku=f"SKU-{value}",
+            barcode=f"BARCODE-{value}",
+            primary_uom=value,
+        )
+        part.full_clean()
+
+
+@pytest.mark.django_db
+def test_part_rejects_duplicate_sku_and_barcode():
+    Part.objects.create(name="First", sku="SKU-001", barcode="BAR-001")
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            Part.objects.create(name="Second", sku="SKU-001", barcode="BAR-002")
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            Part.objects.create(name="Second", sku="SKU-002", barcode="BAR-001")
+
+    with pytest.raises(IntegrityError):
+        with transaction.atomic():
+            Part.objects.create(name="Second", sku="sku-001", barcode="BAR-003")
+
+
+@pytest.mark.django_db
+def test_part_category_delete_is_protected():
+    category = ProductCategory.objects.create(name="Avionics")
+    Part.objects.create(
+        name="VHF Radio",
+        category=category,
+        sku="RAD-001",
+        barcode="8901234567890",
+    )
+
+    with pytest.raises(ProtectedError):
+        category.delete()
+
+
 @pytest.mark.django_db(transaction=True)
-def test_inventory_initial_migration_rolls_back_and_reapplies():
+def test_inventory_migrations_roll_back_and_reapply():
     def inventory_tables():
         return {
             table
@@ -176,12 +252,28 @@ def test_inventory_initial_migration_rolls_back_and_reapplies():
         }
 
     executor = MigrationExecutor(connection)
-    executor.migrate([("inventory", None)])
-    assert inventory_tables() == set()
+    executor.migrate([("inventory", "0002_part")])
+    assert inventory_tables() == {
+        "inventory_part",
+        "inventory_productcategory",
+        "inventory_warehouse",
+    }
 
     executor = MigrationExecutor(connection)
     executor.migrate([("inventory", "0001_initial")])
     assert inventory_tables() == {
+        "inventory_productcategory",
+        "inventory_warehouse",
+    }
+
+    executor = MigrationExecutor(connection)
+    executor.migrate([("inventory", None)])
+    assert inventory_tables() == set()
+
+    executor = MigrationExecutor(connection)
+    executor.migrate([("inventory", "0002_part")])
+    assert inventory_tables() == {
+        "inventory_part",
         "inventory_productcategory",
         "inventory_warehouse",
     }
