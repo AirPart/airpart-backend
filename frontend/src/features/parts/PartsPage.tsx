@@ -10,6 +10,7 @@ import {
   DEMO_PARTS,
   PART_CATEGORY_LABELS,
   PART_STATUS_LABELS,
+  PART_UOM_LABELS,
   type DemoPart,
   type PartCategory,
   type PartStatus,
@@ -40,6 +41,8 @@ export function PartsPage() {
       const matchesQuery =
         !query ||
         part.partNumber.toLowerCase().includes(query) ||
+        part.sku.toLowerCase().includes(query) ||
+        part.barcode.toLowerCase().includes(query) ||
         part.name.toLowerCase().includes(query) ||
         part.aircraft.toLowerCase().includes(query);
       const matchesCategory = category === "all" || part.category === category;
@@ -96,8 +99,8 @@ export function PartsPage() {
       />
 
       <DemoNotice>
-        API کاتالوگ قطعات در بک‌اند هنوز پیاده‌سازی نشده است؛ این جدول برای نمایش کامل تجربه
-        کاربری و مجوزها با داده‌ی نمونه کار می‌کند.
+        API کاتالوگ قطعات پیاده‌سازی شده است؛ این صفحه فعلاً برای نمایش تجربه کاربری و مجوزها
+        با داده‌ی نمونه کار می‌کند و اتصال کامل به API در گام بعدی انجام می‌شود.
       </DemoNotice>
 
       <section className="stats-grid">
@@ -132,7 +135,7 @@ export function PartsPage() {
               className="input"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="شماره قطعه، نام یا هواپیما…"
+              placeholder="شماره قطعه، SKU، بارکد، نام یا هواپیما…"
             />
           </div>
           <div className="field">
@@ -206,16 +209,20 @@ export function PartsPage() {
                   <tr key={part.id}>
                     <td>
                       <span className="part-number">{part.partNumber}</span>
+                      <div className="cell-sub">SKU: {part.sku}</div>
                     </td>
                     <td>
                       <div className="cell-main">{part.name}</div>
                       <div className="cell-sub">{part.tag}</div>
+                      <div className="cell-sub">بارکد: {part.barcode}</div>
                     </td>
                     <td>{PART_CATEGORY_LABELS[part.category]}</td>
                     <td>{part.aircraft}</td>
                     <td>
                       <div className="stock-cell">
-                        <span>{formatNumber(part.stock)} عدد</span>
+                        <span>
+                          {formatNumber(part.stock)} {PART_UOM_LABELS[part.primaryUom]}
+                        </span>
                         <span
                           className={`stock-bar${
                             part.stock === 0 ? " empty" : part.stock <= part.minStock ? " low" : ""
@@ -274,6 +281,7 @@ export function PartsPage() {
         key={editingPart?.id ?? "new"}
         open={formOpen}
         initialPart={editingPart}
+        existingParts={parts}
         onClose={() => setFormOpen(false)}
         onSubmit={handleSubmit}
       />

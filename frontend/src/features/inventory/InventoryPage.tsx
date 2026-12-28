@@ -9,6 +9,7 @@ import {
   DEMO_PARTS,
   PART_CATEGORY_LABELS,
   PART_STATUS_LABELS,
+  PART_UOM_LABELS,
   type DemoPart,
 } from "../../data/demo";
 import { PermissionGate } from "../auth/PermissionGate";
@@ -39,6 +40,8 @@ export function InventoryPage() {
       const matchesQuery =
         !query ||
         part.partNumber.toLowerCase().includes(query) ||
+        part.sku.toLowerCase().includes(query) ||
+        part.barcode.toLowerCase().includes(query) ||
         part.name.toLowerCase().includes(query);
       return matchesQuery && (location === "all" || part.location === location);
     });
@@ -108,7 +111,7 @@ export function InventoryPage() {
 
       <section className="stats-grid">
         <StatCard label="تعداد اقلام" value={formatNumber(parts.length)} icon="warehouse" />
-        <StatCard label="کل موجودی" value={`${formatNumber(totalStock)} عدد`} icon="package" tone="info" />
+        <StatCard label="کل موجودی ثبت‌شده" value={formatNumber(totalStock)} icon="package" tone="info" />
         <StatCard label="ارزش انبار" value={formatCurrency(totalValue)} icon="wallet" tone="success" />
         <StatCard label="اقلام کم‌موجود" value={formatNumber(lowStock)} icon="alert" tone="warning" />
       </section>
@@ -123,7 +126,7 @@ export function InventoryPage() {
               className="input"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="شماره قطعه یا نام قطعه…"
+              placeholder="شماره قطعه، SKU، بارکد یا نام قطعه…"
             />
           </div>
           <div className="field">
@@ -174,16 +177,20 @@ export function InventoryPage() {
                   <tr key={part.id}>
                     <td>
                       <span className="part-number">{part.partNumber}</span>
+                      <div className="cell-sub">SKU: {part.sku}</div>
                     </td>
                     <td>
                       <div className="cell-main">{part.name}</div>
                       <div className="cell-sub">{part.aircraft}</div>
+                      <div className="cell-sub">بارکد: {part.barcode}</div>
                     </td>
                     <td>{part.location}</td>
                     <td>{PART_CATEGORY_LABELS[part.category]}</td>
                     <td>
                       <div className="stock-cell">
-                        <span>{formatNumber(part.stock)} عدد</span>
+                        <span>
+                          {formatNumber(part.stock)} {PART_UOM_LABELS[part.primaryUom]}
+                        </span>
                         <span
                           className={`stock-bar${
                             part.stock === 0 ? " empty" : part.stock <= part.minStock ? " low" : ""
@@ -197,7 +204,9 @@ export function InventoryPage() {
                         </span>
                       </div>
                     </td>
-                    <td>{formatNumber(part.minStock)}</td>
+                    <td>
+                      {formatNumber(part.minStock)} {PART_UOM_LABELS[part.primaryUom]}
+                    </td>
                     <td>
                       <Badge tone={partStatusTone(part.status)}>
                         {PART_STATUS_LABELS[part.status]}
@@ -226,6 +235,7 @@ export function InventoryPage() {
 
       <PartFormModal
         open={formOpen}
+        existingParts={parts}
         onClose={() => setFormOpen(false)}
         onSubmit={handleCreate}
       />
