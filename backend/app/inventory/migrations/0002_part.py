@@ -13,24 +13,62 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='Part',
+            name="Part",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=255)),
-                ('sku', models.CharField(max_length=64, unique=True)),
-                ('barcode', models.CharField(max_length=64, unique=True)),
-                ('primary_uom', models.CharField(choices=[('pcs', 'Pieces'), ('kg', 'Kilograms'), ('meters', 'Meters')], default='pcs', max_length=16)),
-                ('is_active', models.BooleanField(default=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('category', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='parts', to='inventory.productcategory')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=255)),
+                ("sku", models.CharField(max_length=64, unique=True)),
+                ("barcode", models.CharField(max_length=64, unique=True)),
+                (
+                    "primary_uom",
+                    models.CharField(
+                        choices=[
+                            ("pcs", "Pieces"),
+                            ("kg", "Kilograms"),
+                            ("meters", "Meters"),
+                        ],
+                        default="pcs",
+                        max_length=16,
+                    ),
+                ),
+                ("is_active", models.BooleanField(default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "category",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="parts",
+                        to="inventory.productcategory",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'part',
-                'verbose_name_plural': 'parts',
-                'ordering': ('name', 'id'),
-                'indexes': [models.Index(fields=['is_active', 'name'], name='part_active_name_idx')],
-                'constraints': [models.UniqueConstraint(django.db.models.functions.text.Lower('sku'), name='uniq_part_sku_ci')],
+                "verbose_name": "part",
+                "verbose_name_plural": "parts",
+                "ordering": ("name", "id"),
+                "indexes": [
+                    models.Index(
+                        fields=["is_active", "name"],
+                        name="part_active_name_idx",
+                    ),
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        django.db.models.functions.text.Lower("sku"),
+                        name="uniq_part_sku_ci",
+                    ),
+                ],
             },
         ),
     ]
