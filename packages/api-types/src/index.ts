@@ -19,6 +19,39 @@ export const PERMISSION_CODES = [
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
+export const UNIT_OF_MEASURES = ["pcs", "kg", "meters"] as const;
+
+export type UnitOfMeasure = (typeof UNIT_OF_MEASURES)[number];
+
+export interface UnitOfMeasureOptionDto {
+  value: UnitOfMeasure;
+  label: string;
+}
+
+export interface PartDto {
+  id: number;
+  name: string;
+  sku: string;
+  barcode: string;
+  primary_uom: UnitOfMeasure;
+  primary_uom_display: string;
+  category: number | null;
+  category_name: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartCreateRequestDto {
+  name: string;
+  sku: string;
+  barcode: string;
+  primary_uom?: UnitOfMeasure;
+  category?: number | null;
+}
+
+export type PartUpdateRequestDto = Partial<PartCreateRequestDto>;
+
 export interface UserDto {
   id: number;
   username: string;

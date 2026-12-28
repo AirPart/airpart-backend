@@ -1,19 +1,30 @@
+import type { UnitOfMeasure } from "@airpart/api-types";
+
 export type PartCategory = "engine" | "hydraulics" | "avionics" | "airframe";
 export type PartStatus = "active" | "quarantine" | "scrapped";
 
 export interface DemoPart {
   id: string;
   partNumber: string;
+  sku: string;
+  barcode: string;
   name: string;
   category: PartCategory;
   stock: number;
   minStock: number;
+  primaryUom: UnitOfMeasure;
   unitPrice: number;
   location: string;
   aircraft: string;
   tag: string;
   status: PartStatus;
 }
+
+export const PART_UOM_LABELS: Record<UnitOfMeasure, string> = {
+  pcs: "عدد",
+  kg: "کیلوگرم",
+  meters: "متر",
+};
 
 export const PART_CATEGORY_LABELS: Record<PartCategory, string> = {
   engine: "موتور",
@@ -32,10 +43,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-001",
     partNumber: "CFM56-7B-BLADE",
+    sku: "SKU-CFM56-BLADE",
+    barcode: "8901000000011",
     name: "پره توربین موتور CFM56",
     category: "engine",
     stock: 12,
     minStock: 4,
+    primaryUom: "pcs",
     unitPrice: 4500,
     location: "آشیانه A-۱",
     aircraft: "Boeing 737-800",
@@ -45,10 +59,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-002",
     partNumber: "B737-HYD-ACTUATOR",
+    sku: "SKU-B737-ACTUATOR",
+    barcode: "8901000000028",
     name: "اکچویتور هیدرولیک بال بوئینگ ۷۳۷",
     category: "hydraulics",
     stock: 4,
     minStock: 6,
+    primaryUom: "pcs",
     unitPrice: 8200,
     location: "آشیانه A-۲",
     aircraft: "Boeing 737-800",
@@ -58,10 +75,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-003",
     partNumber: "A320-AVN-ALTIMETER",
+    sku: "SKU-A320-ALTIMETER",
+    barcode: "8901000000035",
     name: "ارتفاع‌سنج دیجیتال ایرباس ۳۲۰",
     category: "avionics",
     stock: 2,
     minStock: 3,
+    primaryUom: "pcs",
     unitPrice: 12500,
     location: "انبار آویونیک",
     aircraft: "Airbus A320",
@@ -71,10 +91,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-004",
     partNumber: "A330-LDG-SEAL",
+    sku: "SKU-A330-SEAL",
+    barcode: "8901000000042",
     name: "کیت سیل چرخ دماغه ایرباس ۳۳۰",
     category: "hydraulics",
     stock: 28,
     minStock: 10,
+    primaryUom: "meters",
     unitPrice: 640,
     location: "آشیانه B-۱",
     aircraft: "Airbus A330",
@@ -84,10 +107,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-005",
     partNumber: "B787-ELEC-PSU",
+    sku: "SKU-B787-PSU",
+    barcode: "8901000000059",
     name: "واحد تغذیه برق مسافر بوئینگ ۷۸۷",
     category: "avionics",
     stock: 7,
     minStock: 4,
+    primaryUom: "pcs",
     unitPrice: 3100,
     location: "انبار آویونیک",
     aircraft: "Boeing 787",
@@ -97,10 +123,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-006",
     partNumber: "ATR72-PROP-BLADE",
+    sku: "SKU-ATR72-BLADE",
+    barcode: "8901000000066",
     name: "پره پروانه ATR 72",
     category: "engine",
     stock: 1,
     minStock: 2,
+    primaryUom: "pcs",
     unitPrice: 9800,
     location: "آشیانه C-۱",
     aircraft: "ATR 72-600",
@@ -110,10 +139,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-007",
     partNumber: "B737-FUSE-PANEL",
+    sku: "SKU-B737-PANEL",
+    barcode: "8901000000073",
     name: "پنل دسترسی بدنه بوئینگ ۷۳۷",
     category: "airframe",
     stock: 16,
     minStock: 5,
+    primaryUom: "pcs",
     unitPrice: 1750,
     location: "آشیانه A-۱",
     aircraft: "Boeing 737-800",
@@ -123,10 +155,13 @@ export const DEMO_PARTS: DemoPart[] = [
   {
     id: "part-008",
     partNumber: "A320-BRK-ASSY",
+    sku: "SKU-A320-BRAKE",
+    barcode: "8901000000080",
     name: "مجموعه ترمز اصلی ایرباس ۳۲۰",
     category: "hydraulics",
     stock: 3,
     minStock: 4,
+    primaryUom: "pcs",
     unitPrice: 11400,
     location: "آشیانه B-۲",
     aircraft: "Airbus A320",

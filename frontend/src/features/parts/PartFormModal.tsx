@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { UNIT_OF_MEASURES } from "@airpart/api-types";
 import { Modal } from "../../components/ui/Modal";
 import {
   PART_CATEGORY_LABELS,
   PART_STATUS_LABELS,
+  PART_UOM_LABELS,
   type DemoPart,
   type PartCategory,
   type PartStatus,
@@ -11,11 +13,18 @@ import {
 interface PartFormModalProps {
   open: boolean;
   initialPart?: DemoPart | null;
+  existingParts?: DemoPart[];
   onClose: () => void;
   onSubmit: (part: DemoPart) => void;
 }
 
-export function PartFormModal({ open, initialPart, onClose, onSubmit }: PartFormModalProps) {
+export function PartFormModal({
+  open,
+  initialPart,
+  existingParts = [],
+  onClose,
+  onSubmit,
+}: PartFormModalProps) {
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -23,9 +32,35 @@ export function PartFormModal({ open, initialPart, onClose, onSubmit }: PartForm
     const data = new FormData(event.currentTarget);
     const partNumber = String(data.get("partNumber") ?? "").trim();
     const name = String(data.get("name") ?? "").trim();
+    const sku = String(data.get("sku") ?? "").trim();
+    const barcode = String(data.get("barcode") ?? "").trim();
+    const primaryUomValue = String(data.get("primaryUom") ?? "pcs").trim();
+    const primaryUom = UNIT_OF_MEASURES.find((value) => value === primaryUomValue);
 
-    if (!partNumber || !name) {
-      setError("شماره قطعه و نام قطعه الزامی است.");
+    if (!partNumber || !name || !sku || !barcode) {
+      setError("شماره قطعه، نام قطعه، SKU و بارکد الزامی است.");
+      return;
+    }
+    if (!primaryUom) {
+      setError("واحد اندازه‌گیری اصلی نامعتبر است.");
+      return;
+    }
+
+    const duplicateSku = existingParts.some(
+      (item) =>
+        item.id !== initialPart?.id &&
+        item.sku.trim().toLowerCase() === sku.toLowerCase(),
+    );
+    if (duplicateSku) {
+      setError("SKU واردشده تکراری است.");
+      return;
+    }
+
+    const duplicateBarcode = existingParts.some(
+      (item) => item.id !== initialPart?.id && item.barcode.trim() === barcode,
+    );
+    if (duplicateBarcode) {
+      setError("بارکد واردشده تکراری است.");
       return;
     }
 
@@ -33,10 +68,13 @@ export function PartFormModal({ open, initialPart, onClose, onSubmit }: PartForm
     onSubmit({
       id: initialPart?.id ?? `part-${Date.now()}`,
       partNumber,
+      sku,
+      barcode,
       name,
       category: String(data.get("category")) as PartCategory,
       stock: Number(data.get("stock") ?? 0),
       minStock: Number(data.get("minStock") ?? 0),
+      primaryUom,
       unitPrice: Number(data.get("unitPrice") ?? 0),
       location: String(data.get("location") ?? "").trim(),
       aircraft: String(data.get("aircraft") ?? "").trim(),
@@ -76,6 +114,45 @@ export function PartFormModal({ open, initialPart, onClose, onSubmit }: PartForm
               placeholder="نام فارسی قطعه"
               required
             />
+          </div>
+          <div className="field">
+            <label htmlFor="sku">SKU (شناسه یکتا)</label>
+            <input
+              id="sku"
+              name="sku"
+              className="input"
+              defaultValue={initialPart?.sku}
+              placeholder="مثال: SKU-CFM56-BLADE"
+              maxLength={64}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="barcode">بارکد</label>
+            <input
+              id="barcode"
+              name="barcode"
+              className="input"
+              defaultValue={initialPart?.barcode}
+              placeholder="مثال: 8901000000011"
+              maxLength={64}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="primaryUom">واحد اندازه‌گیری اصلی</label>
+            <select
+              id="primaryUom"
+              name="primaryUom"
+              className="input"
+              defaultValue={initialPart?.primaryUom ?? "pcs"}
+            >
+              {UNIT_OF_MEASURES.map((value) => (
+                <option key={value} value={value}>
+                  {PART_UOM_LABELS[value]} ({value})
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field">
             <label htmlFor="category">دسته‌بندی</label>
