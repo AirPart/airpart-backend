@@ -116,3 +116,11 @@ backend APIs do not exist, and clearly label those screens with `DemoNotice` ban
 Reopen this decision when a backend endpoint for parts, inventory, sales invoices, finance
 approval, or user-role listing is implemented, or when more than one page needs the same
 demo entity mutation to stay consistent.
+
+## 11. Amendments / Updates [2026-12-28 / #243]
+
+The parts item-master API (`/api/parts/`) now exists with SKU, barcode, primary unit-of-measure,
+validation, and RBAC. The parts/inventory demo forms and tables were extended with matching
+SKU/barcode/UoM fields and UoM options so the UI contract stays reviewable. Replacing the local
+demo catalog state with live API calls remains a separate frontend integration slice; sales and
+finance screens remain demo-first.
