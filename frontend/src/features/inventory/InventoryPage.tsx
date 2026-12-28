@@ -111,7 +111,12 @@ export function InventoryPage() {
 
       <section className="stats-grid">
         <StatCard label="تعداد اقلام" value={formatNumber(parts.length)} icon="warehouse" />
-        <StatCard label="کل موجودی ثبت‌شده" value={formatNumber(totalStock)} icon="package" tone="info" />
+        <StatCard
+          label="کل موجودی ثبت‌شده"
+          value={formatNumber(totalStock)}
+          icon="package"
+          tone="info"
+        />
         <StatCard label="ارزش انبار" value={formatCurrency(totalValue)} icon="wallet" tone="success" />
         <StatCard label="اقلام کم‌موجود" value={formatNumber(lowStock)} icon="alert" tone="warning" />
       </section>
