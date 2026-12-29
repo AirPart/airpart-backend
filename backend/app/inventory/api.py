@@ -1,5 +1,6 @@
-"""Inventory part master API views, serializers, and URL routes."""
+"""Inventory API views, serializers, and URL routes."""
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 from django.urls import path
@@ -10,8 +11,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.authz.permissions import require_permission
-from app.inventory.models import Part, ProductCategory, UnitOfMeasure
-from app.inventory.services import PartService
+from app.inventory.models import Part, ProductCategory, UnitOfMeasure, Warehouse
+from app.inventory.services import PartService, WarehouseService
+
+User = get_user_model()
 
 
 def _drf_validation_error(exc: DjangoValidationError) -> DRFValidationError:
@@ -88,6 +91,36 @@ class PartUpdateSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
         error_messages={"does_not_exist": "The selected category does not exist."},
+    )
+
+
+class WarehouseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Warehouse
+        fields = (
+            "id",
+            "name",
+            "address",
+            "manager",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "is_active", "created_at", "updated_at")
+
+
+class WarehouseCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    address = serializers.CharField()
+    manager = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+
+
+class WarehouseUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255, required=False)
+    address = serializers.CharField(required=False)
+    manager = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        required=False,
     )
 
 
@@ -185,12 +218,114 @@ class PartDetailView(APIView):
         return Response(PartSerializer(part).data)
 
 
+def _get_warehouse(pk: int) -> Warehouse:
+    try:
+        return Warehouse.objects.get(pk=pk)
+    except Warehouse.DoesNotExist as exc:
+        raise Http404 from exc
+
+
+class WarehouseListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @require_permission("inventory:view")
+    def get(self, request):
+        active_only = _parse_active_only(request)
+        warehouses = (
+            WarehouseService.get_active_warehouses()
+            if active_only
+            else Warehouse.objects.all()
+        )
+        return Response(WarehouseSerializer(warehouses, many=True).data)
+
+    @require_permission("inventory:manage")
+    def post(self, request):
+        serializer = WarehouseCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            warehouse = WarehouseService.create_warehouse(
+                name=data["name"],
+                address=data["address"],
+                manager=data["manager"],
+            )
+        except DjangoValidationError as exc:
+            raise _drf_validation_error(exc) from exc
+        return Response(
+            WarehouseSerializer(warehouse).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class WarehouseDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @require_permission("inventory:view")
+    def get(self, request, pk: int):
+        return Response(WarehouseSerializer(_get_warehouse(pk)).data)
+
+    @require_permission("inventory:manage")
+    def put(self, request, pk: int):
+        return self._update(request, pk, partial=False)
+
+    @require_permission("inventory:manage")
+    def patch(self, request, pk: int):
+        return self._update(request, pk, partial=True)
+
+    def _update(self, request, pk: int, *, partial: bool):
+        warehouse = _get_warehouse(pk)
+        if not partial:
+            required_fields = ("name", "address", "manager")
+            missing = [
+                field for field in required_fields if field not in request.data
+            ]
+            if missing:
+                raise DRFValidationError(
+                    {field: ["This field is required."] for field in missing}
+                )
+
+        serializer = WarehouseUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            WarehouseService.update_warehouse(
+                warehouse,
+                **serializer.validated_data,
+            )
+        except DjangoValidationError as exc:
+            raise _drf_validation_error(exc) from exc
+        return Response(WarehouseSerializer(warehouse).data)
+
+
+class WarehouseDeactivateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @require_permission("inventory:manage")
+    def post(self, request, pk: int):
+        warehouse = _get_warehouse(pk)
+        try:
+            WarehouseService.deactivate_warehouse(warehouse)
+        except DjangoValidationError as exc:
+            raise _drf_validation_error(exc) from exc
+        return Response(WarehouseSerializer(warehouse).data)
+
+
 urlpatterns = [
-    path("", PartListCreateView.as_view(), name="part-list"),
+    path("parts/", PartListCreateView.as_view(), name="part-list"),
     path(
-        "unit-of-measures/",
+        "parts/unit-of-measures/",
         UnitOfMeasureListView.as_view(),
         name="part-unit-of-measures",
     ),
-    path("<int:pk>/", PartDetailView.as_view(), name="part-detail"),
+    path("parts/<int:pk>/", PartDetailView.as_view(), name="part-detail"),
+    path("warehouses/", WarehouseListCreateView.as_view(), name="warehouse-list"),
+    path(
+        "warehouses/<int:pk>/",
+        WarehouseDetailView.as_view(),
+        name="warehouse-detail",
+    ),
+    path(
+        "warehouses/<int:pk>/deactivate/",
+        WarehouseDeactivateView.as_view(),
+        name="warehouse-deactivate",
+    ),
 ]
