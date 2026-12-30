@@ -14,4 +14,5 @@ urlpatterns = [
     ),
     path("api/authz/", include("app.authz.urls")),
     path("api/", include("app.inventory.api")),
+    path("api/", include("app.inventory.category_api")),
 ]
