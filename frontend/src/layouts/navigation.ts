@@ -39,6 +39,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: "warehouse",
         permission: "inventory:view",
       },
+      {
+        path: "/inventory/warehouses",
+        label: "فهرست انبارها",
+        description: "مشاهده انبارهای فعال و غیرفعال",
+        icon: "warehouse",
+        permission: "inventory:view",
+      },
     ],
   },
   {

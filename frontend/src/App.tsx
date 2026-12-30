@@ -5,6 +5,7 @@ import { useAuth } from "./features/auth/AuthContext";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { FinanceApprovalsPage } from "./features/finance/FinanceApprovalsPage";
 import { InventoryPage } from "./features/inventory/InventoryPage";
+import { WarehousesPage } from "./features/warehouses/WarehousesPage";
 import { PartsPage } from "./features/parts/PartsPage";
 import { SalesInvoicePage } from "./features/sales/SalesInvoicePage";
 import { AppShell } from "./layouts/AppShell";
@@ -72,6 +73,9 @@ export function App() {
       break;
     case "/inventory":
       page = guarded(<InventoryPage />, { permission: "inventory:view" });
+      break;
+    case "/inventory/warehouses":
+      page = guarded(<WarehousesPage />, { permission: "inventory:view" });
       break;
     case "/sales/invoices":
       page = guarded(<SalesInvoicePage />, {

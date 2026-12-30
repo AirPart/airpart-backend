@@ -14,6 +14,10 @@ vi.mock("../lib/router", () => ({
   navigate: vi.fn(),
 }));
 
+vi.mock("../features/warehouses/warehouse-api", () => ({
+  listWarehouses: vi.fn().mockResolvedValue([]),
+}));
+
 describe("App Root Guard Routing", () => {
   const mockUser: UserDto = {
     id: 1,
@@ -74,6 +78,48 @@ describe("App Root Guard Routing", () => {
     expect(
       screen.getByRole("heading", { name: /تغییر رمز عبور/i }),
     ).toBeInTheDocument();
+  });
+
+  it("renders WarehousesPage when user has inventory:view", () => {
+    vi.mocked(AuthContextModule.useAuth).mockReturnValue({
+      status: "authenticated",
+      user: {
+        ...mockUser,
+        permissions: ["inventory:view"],
+      },
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(RouterModule.usePathname).mockReturnValue("/inventory/warehouses");
+
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: "فهرست انبارها" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "فهرست انبارها" }),
+    ).toBeInTheDocument();
+  });
+
+  it("redirects away from WarehousesPage when user lacks inventory:view", () => {
+    vi.mocked(AuthContextModule.useAuth).mockReturnValue({
+      status: "authenticated",
+      user: {
+        ...mockUser,
+        permissions: [],
+      },
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(RouterModule.usePathname).mockReturnValue("/inventory/warehouses");
+
+    render(<App />);
+
+    expect(RouterModule.navigate).toHaveBeenCalledWith("/");
+    expect(
+      screen.queryByRole("heading", { name: "فهرست انبارها" }),
+    ).not.toBeInTheDocument();
   });
 
   it("redirects and does not render SecuritySettingsPage when user lacks permission", () => {
