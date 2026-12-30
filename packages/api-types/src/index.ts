@@ -52,6 +52,24 @@ export interface PartCreateRequestDto {
 
 export type PartUpdateRequestDto = Partial<PartCreateRequestDto>;
 
+export interface WarehouseDto {
+  id: number;
+  name: string;
+  address: string;
+  manager: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WarehouseCreateRequestDto {
+  name: string;
+  address: string;
+  manager: number;
+}
+
+export type WarehouseUpdateRequestDto = WarehouseCreateRequestDto;
+
 export interface UserDto {
   id: number;
   username: string;
