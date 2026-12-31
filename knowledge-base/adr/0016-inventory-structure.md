@@ -188,3 +188,30 @@ documents remain future work.
 5. **Migration and ERD.** Reversible migration `0002_part` adds `inventory_part`; the inventory
    ERD reflects `Part` as implemented while stock documents remain planned with `PROTECT`
    references.
+
+## 12. Amendments / Updates [2026-12-31 / #245]
+
+### Inbound receipt header and supplier representation
+
+The first stock-document header is implemented as `InboundReceipt` in `app.inventory`. Line items
+and stock posting remain separate follow-up slices (#246/#247); outbound documents remain future
+work.
+
+1. **Inbound receipt fields.** `InboundReceipt` stores `supplier`
+   (`CharField(max_length=255)`, required), `warehouse` (FK to `Warehouse`,
+   `on_delete=PROTECT`, related name `inbound_receipts`), `reference_document`
+   (`CharField(max_length=255)`, optional, default empty), `date` (`DateField`, defaulting to
+   the current local date), `status` (`CharField(max_length=16)`, choices
+   `draft`/`finalized`, default `draft`), and `created_at`/`updated_at` timestamps.
+2. **Supplier representation.** No supplier master exists yet; supplier profile registration is
+   tracked in US-SAL-01 (#253). To keep inbound receipts usable now, `supplier` stores a required
+   trimmed supplier name/reference as text instead of inventing a partial supplier model. A future
+   supplier-master migration may introduce a protected FK while preserving captured values.
+3. **Validation and lifecycle.** The service requires a non-blank supplier, normalizes text
+   values, and reuses active-warehouse validation for the destination. Creation always produces
+   a `draft`; finalization and atomic stock increases are deferred to #247.
+4. **Indexes and deletion.** `(status, date)` and `(warehouse, status)` indexes support listing
+   and operational filters. Warehouse deletion remains protected while receipts reference it.
+5. **Migration and ERD.** Reversible migration `0003_inboundreceipt` adds `inventory_inboundreceipt`;
+   the inventory ERD marks `inbound_receipts` as implemented while line items and outbound
+   documents remain future work.

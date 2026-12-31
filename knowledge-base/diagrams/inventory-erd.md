@@ -2,17 +2,17 @@
 
 **Status:** Accepted
 **Related ADR:** [ADR 0016](../adr/0016-inventory-structure.md)
-**Scope:** Warehouse, ProductCategory, and Part persistence plus planned inventory references
+**Scope:** Warehouse, ProductCategory, Part, and InboundReceipt persistence plus planned inventory references
 **Database Targets:** SQLite (local development) / PostgreSQL (production)
 
 ---
 
 ## 1. Purpose
 
-This document describes the implemented inventory master-data schema in `app.inventory` and the
+This document describes the implemented inventory schema in `app.inventory` and the
 referential-integrity contract for planned stock-document models. Entities and relations marked
 `future` are design requirements; they are not migrations that exist yet. `Warehouse`,
-`ProductCategory`, and `Part` are implemented.
+`ProductCategory`, `Part`, and `InboundReceipt` are implemented.
 
 `accounts_user` represents the existing `AUTH_USER_MODEL` (`accounts.User`) referenced through
 Django's `settings.AUTH_USER_MODEL`.
@@ -24,8 +24,8 @@ erDiagram
     accounts_user ||--o{ warehouses : "manages (PROTECT)"
     product_categories ||--o{ product_categories : "parent of (PROTECT)"
     product_categories ||--o{ parts : "classifies (PROTECT)"
-    warehouses ||--o{ stock_documents : "stores (future, PROTECT)"
-    stock_documents ||--|{ stock_document_lines : "contains (future)"
+    warehouses ||--o{ inbound_receipts : "destination for (PROTECT)"
+    inbound_receipts ||--o{ stock_document_lines : "contains (future)"
     parts ||--o{ stock_document_lines : "referenced by (future, PROTECT)"
 
     accounts_user {
@@ -65,16 +65,20 @@ erDiagram
         datetime updated_at
     }
 
-    stock_documents {
+    inbound_receipts {
         bigint id PK
-        string direction "future: inbound or outbound"
-        bigint warehouse_id FK "future, PROTECT"
-        datetime posted_at
+        string supplier "max 255"
+        bigint warehouse_id FK "warehouses.id, PROTECT"
+        string reference_document "max 255, optional"
+        date date
+        string status "draft | finalized"
+        datetime created_at
+        datetime updated_at
     }
 
     stock_document_lines {
         bigint id PK
-        bigint document_id FK
+        bigint document_id FK "future"
         bigint part_id FK "future, PROTECT"
         decimal quantity
     }
@@ -139,6 +143,22 @@ Constraints:
 - `uniq_part_sku_ci`: unique `Lower("sku")` rejects case-only SKU duplicates.
 - Index `part_active_name_idx` covers `(is_active, name)` for active part lookups.
 
+### 3.4 `inbound_receipts`
+
+| Field | Definition | Constraints and notes |
+| --- | --- | --- |
+| `id` | `BigAutoField` | Primary key |
+| `supplier` | `CharField(max_length=255)` | Required supplier name/reference; supplier master is future work |
+| `warehouse_id` | FK to `warehouses.id` | Not null, `PROTECT`, related `inbound_receipts` |
+| `reference_document` | `CharField(max_length=255)` | Optional; defaults to empty string |
+| `date` | `DateField` | Defaults to current local date |
+| `status` | `CharField(max_length=16)` | Choices `draft`, `finalized`; default `draft` |
+| `created_at` | `DateTimeField(auto_now_add=True)` | Insert timestamp |
+| `updated_at` | `DateTimeField(auto_now=True)` | Update timestamp |
+
+Indexes `rec_status_date_idx` and `rec_wh_status_idx` cover `(status, date)` and
+`(warehouse, status)` for listing and operational filters.
+
 ## 4. Relationships and Future Contract
 
 | Relation | Cardinality | Delete rule | Purpose |
@@ -146,14 +166,15 @@ Constraints:
 | `accounts_user` → `warehouses` | 1:N | `PROTECT` | One user can manage many warehouses. |
 | `product_categories` → `product_categories` | 1:N | `PROTECT` | Optional parent/child category hierarchy. |
 | `product_categories` → `parts` | 1:N | `PROTECT` | Classifies parts under a category. |
-| `warehouses` → `stock_documents` (future) | 1:N | `PROTECT` | Inbound/outbound document warehouse. |
+| `warehouses` → `inbound_receipts` | 1:N | `PROTECT` | Destination warehouse for inbound receipts. |
 | `parts` → `stock_document_lines` (future) | 1:N | `PROTECT` | Line references the part. |
-| `stock_documents` → `stock_document_lines` (future) | 1:N | Composition | Document owns its lines. |
+| `inbound_receipts` → `stock_document_lines` (future) | 1:N | Composition | Receipt owns its future lines. |
 
-`stock_documents` represents both inbound and outbound documents through a `direction` field.
-Future transitions must keep the warehouse FK on the document and the part FK on lines protected;
-no master-data FK may use `CASCADE`. Documents may snapshot display labels for historical
-rendering, but the protected FK remains the source of truth.
+`inbound_receipts` is implemented as the inbound document header; line items and stock posting
+remain future work, as do outbound documents. Future transitions must keep the warehouse FK on
+the document and the part FK on lines protected; no master-data FK may use `CASCADE`. Documents
+may snapshot display labels for historical rendering, but protected master-data FKs remain the
+source of truth.
 
 ## 5. Lifecycle and Read Semantics
 
@@ -171,6 +192,8 @@ rendering, but the protected FK remains the source of truth.
 - `backend/app/inventory/models.py`
 - `backend/app/inventory/migrations/0001_initial.py`
 - `backend/app/inventory/migrations/0002_part.py`
+- `backend/app/inventory/migrations/0003_inboundreceipt.py`
 - Issue #213: https://github.com/AirPart/airpart-backend/issues/213
 - Issue #214: https://github.com/AirPart/airpart-backend/issues/214
 - Issue #243: https://github.com/AirPart/airpart-backend/issues/243
+- Issue #245: https://github.com/AirPart/airpart-backend/issues/245
