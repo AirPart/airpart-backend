@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 
 class UnitOfMeasure(models.TextChoices):
@@ -160,3 +161,40 @@ class Part(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class InboundReceipt(models.Model):
+    """Header for goods received into a destination warehouse."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        FINALIZED = "finalized", "Finalized"
+
+    supplier = models.CharField(max_length=255)
+    warehouse = models.ForeignKey(
+        Warehouse,
+        on_delete=models.PROTECT,
+        related_name="inbound_receipts",
+    )
+    reference_document = models.CharField(max_length=255, blank=True, default="")
+    date = models.DateField(default=timezone.localdate)
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-date", "-id")
+        indexes = [
+            models.Index(fields=["status", "date"], name="rec_status_date_idx"),
+            models.Index(fields=["warehouse", "status"], name="rec_wh_status_idx"),
+        ]
+        verbose_name = "inbound receipt"
+        verbose_name_plural = "inbound receipts"
+
+    def __str__(self) -> str:
+        reference = self.reference_document or self.supplier
+        return f"{reference} ({self.date})"

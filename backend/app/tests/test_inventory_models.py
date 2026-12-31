@@ -4,8 +4,15 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models.deletion import ProtectedError
+from django.utils import timezone
 
-from app.inventory.models import Part, ProductCategory, UnitOfMeasure, Warehouse
+from app.inventory.models import (
+    InboundReceipt,
+    Part,
+    ProductCategory,
+    UnitOfMeasure,
+    Warehouse,
+)
 
 
 @pytest.fixture
@@ -242,6 +249,51 @@ def test_part_category_delete_is_protected():
         category.delete()
 
 
+@pytest.mark.django_db
+def test_inbound_receipt_defaults_fields_and_timestamps(manager):
+    warehouse = Warehouse.objects.create(
+        name="Central Warehouse",
+        address="Tehran Airport",
+        manager=manager,
+    )
+    receipt = InboundReceipt.objects.create(
+        supplier="Acme Air Parts",
+        warehouse=warehouse,
+        reference_document="PO-1001",
+    )
+
+    assert receipt.status == InboundReceipt.Status.DRAFT
+    assert receipt.date == timezone.localdate()
+    assert receipt.created_at is not None
+    assert receipt.updated_at is not None
+    assert receipt.warehouse == warehouse
+    assert list(warehouse.inbound_receipts.all()) == [receipt]
+    assert str(receipt) == f"PO-1001 ({receipt.date})"
+
+
+@pytest.mark.django_db
+def test_inbound_receipt_full_clean_requires_supplier_and_warehouse():
+    receipt = InboundReceipt(supplier="", warehouse=None)
+
+    with pytest.raises(ValidationError) as exc_info:
+        receipt.full_clean()
+
+    assert {"supplier", "warehouse"} <= set(exc_info.value.message_dict)
+
+
+@pytest.mark.django_db
+def test_inbound_receipt_warehouse_delete_is_protected(manager):
+    warehouse = Warehouse.objects.create(
+        name="Central Warehouse",
+        address="Tehran Airport",
+        manager=manager,
+    )
+    InboundReceipt.objects.create(supplier="Acme", warehouse=warehouse)
+
+    with pytest.raises(ProtectedError):
+        warehouse.delete()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_inventory_migrations_roll_back_and_reapply():
     def inventory_tables():
@@ -250,6 +302,15 @@ def test_inventory_migrations_roll_back_and_reapply():
             for table in connection.introspection.table_names()
             if table.startswith("inventory_")
         }
+
+    executor = MigrationExecutor(connection)
+    executor.migrate([("inventory", "0003_inboundreceipt")])
+    assert inventory_tables() == {
+        "inventory_inboundreceipt",
+        "inventory_part",
+        "inventory_productcategory",
+        "inventory_warehouse",
+    }
 
     executor = MigrationExecutor(connection)
     executor.migrate([("inventory", "0002_part")])
@@ -271,8 +332,9 @@ def test_inventory_migrations_roll_back_and_reapply():
     assert inventory_tables() == set()
 
     executor = MigrationExecutor(connection)
-    executor.migrate([("inventory", "0002_part")])
+    executor.migrate([("inventory", "0003_inboundreceipt")])
     assert inventory_tables() == {
+        "inventory_inboundreceipt",
         "inventory_part",
         "inventory_productcategory",
         "inventory_warehouse",
