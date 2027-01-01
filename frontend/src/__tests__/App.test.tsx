@@ -18,6 +18,15 @@ vi.mock("../features/warehouses/warehouse-api", () => ({
   listWarehouses: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("../features/parts/parts-api", () => ({
+  listParts: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("../features/inbound-receipts/inbound-receipt-api", () => ({
+  listInboundReceipts: vi.fn().mockResolvedValue([]),
+  createInboundReceipt: vi.fn(),
+}));
+
 describe("App Root Guard Routing", () => {
   const mockUser: UserDto = {
     id: 1,
@@ -119,6 +128,48 @@ describe("App Root Guard Routing", () => {
     expect(RouterModule.navigate).toHaveBeenCalledWith("/");
     expect(
       screen.queryByRole("heading", { name: "فهرست انبارها" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders InboundReceiptsPage when user has inventory:view", () => {
+    vi.mocked(AuthContextModule.useAuth).mockReturnValue({
+      status: "authenticated",
+      user: {
+        ...mockUser,
+        permissions: ["inventory:view"],
+      },
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(RouterModule.usePathname).mockReturnValue("/inventory/inbound-receipts");
+
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: "اسناد ورود انبار" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "اسناد ورود انبار" }),
+    ).toBeInTheDocument();
+  });
+
+  it("redirects away from InboundReceiptsPage when user lacks inventory:view", () => {
+    vi.mocked(AuthContextModule.useAuth).mockReturnValue({
+      status: "authenticated",
+      user: {
+        ...mockUser,
+        permissions: [],
+      },
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+    vi.mocked(RouterModule.usePathname).mockReturnValue("/inventory/inbound-receipts");
+
+    render(<App />);
+
+    expect(RouterModule.navigate).toHaveBeenCalledWith("/");
+    expect(
+      screen.queryByRole("heading", { name: "اسناد ورود انبار" }),
     ).not.toBeInTheDocument();
   });
 
