@@ -46,6 +46,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: "warehouse",
         permission: "inventory:view",
       },
+      {
+        path: "/inventory/inbound-receipts",
+        label: "اسناد ورود انبار",
+        description: "ثبت و مشاهده سندهای ورود چندردیفی",
+        icon: "receipt",
+        permission: "inventory:view",
+      },
     ],
   },
   {
