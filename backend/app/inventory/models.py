@@ -1,8 +1,12 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
+
+_CENT = Decimal("0.01")
 
 
 class UnitOfMeasure(models.TextChoices):
@@ -195,6 +199,53 @@ class InboundReceipt(models.Model):
         verbose_name = "inbound receipt"
         verbose_name_plural = "inbound receipts"
 
+    @property
+    def total(self) -> Decimal:
+        values = [item.line_total for item in self.items.all()]
+        return sum(values, Decimal("0.00")).quantize(_CENT, rounding=ROUND_HALF_UP)
+
     def __str__(self) -> str:
         reference = self.reference_document or self.supplier
         return f"{reference} ({self.date})"
+
+
+class InboundReceiptItem(models.Model):
+    """Line item stored on an inbound receipt."""
+
+    inbound_receipt = models.ForeignKey(
+        InboundReceipt,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+    part = models.ForeignKey(
+        Part,
+        on_delete=models.PROTECT,
+        related_name="inbound_receipt_items",
+    )
+    quantity = models.DecimalField(max_digits=14, decimal_places=3)
+    unit_price = models.DecimalField(max_digits=14, decimal_places=2)
+
+    class Meta:
+        ordering = ("id",)
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="rec_item_qty_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unit_price__gte=0),
+                name="rec_item_price_nonnegative",
+            ),
+        ]
+        verbose_name = "inbound receipt item"
+        verbose_name_plural = "inbound receipt items"
+
+    @property
+    def line_total(self) -> Decimal:
+        return (self.quantity * self.unit_price).quantize(
+            _CENT,
+            rounding=ROUND_HALF_UP,
+        )
+
+    def __str__(self) -> str:
+        return f"{self.part_id} x {self.quantity}"
