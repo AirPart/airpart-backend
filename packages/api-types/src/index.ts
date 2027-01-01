@@ -70,6 +70,45 @@ export interface WarehouseCreateRequestDto {
 
 export type WarehouseUpdateRequestDto = WarehouseCreateRequestDto;
 
+export type InboundReceiptStatus = "draft" | "finalized";
+
+export interface InboundReceiptItemDto {
+  id: number;
+  part: number;
+  part_name: string;
+  part_sku: string;
+  quantity: string;
+  unit_price: string;
+  line_total: string;
+}
+
+export interface InboundReceiptDto {
+  id: number;
+  supplier: string;
+  warehouse: number;
+  reference_document: string;
+  date: string;
+  status: InboundReceiptStatus;
+  items: InboundReceiptItemDto[];
+  total: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InboundReceiptItemCreateRequestDto {
+  part: number;
+  quantity: string;
+  unit_price: string;
+}
+
+export interface InboundReceiptCreateRequestDto {
+  supplier: string;
+  warehouse: number;
+  reference_document?: string;
+  date?: string;
+  items: InboundReceiptItemCreateRequestDto[];
+}
+
 export interface UserDto {
   id: number;
   username: string;
