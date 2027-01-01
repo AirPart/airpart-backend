@@ -1,7 +1,8 @@
 const currencyFormatter = new Intl.NumberFormat("fa-IR", {
   style: "currency",
   currency: "USD",
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 const numberFormatter = new Intl.NumberFormat("fa-IR");
