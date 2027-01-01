@@ -165,6 +165,9 @@ def validate_inbound_receipt_items(items) -> list[dict]:
     return normalized_items
 
 
+_ITEMS_UNSET = object()
+
+
 class InboundReceiptService:
     """Service layer for validated inbound receipt header and line operations."""
 
@@ -174,7 +177,7 @@ class InboundReceiptService:
         *,
         supplier: str,
         warehouse,
-        items,
+        items=_ITEMS_UNSET,
         reference_document: str = "",
         date: date | None = None,
     ) -> InboundReceipt:
@@ -186,7 +189,9 @@ class InboundReceiptService:
 
         with transaction.atomic():
             validate_warehouse_active(warehouse)
-            normalized_items = validate_inbound_receipt_items(items)
+            normalized_items = []
+            if items is not _ITEMS_UNSET:
+                normalized_items = validate_inbound_receipt_items(items)
             receipt = InboundReceipt(
                 supplier=normalized_supplier,
                 warehouse=warehouse,
