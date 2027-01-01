@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Related ADR:** [ADR 0016](../adr/0016-inventory-structure.md)
-**Scope:** Warehouse, ProductCategory, Part, and InboundReceipt persistence plus planned inventory references
+**Scope:** Warehouse, ProductCategory, Part, InboundReceipt, and InboundReceiptItem persistence
 **Database Targets:** SQLite (local development) / PostgreSQL (production)
 
 ---
@@ -12,7 +12,7 @@
 This document describes the implemented inventory schema in `app.inventory` and the
 referential-integrity contract for planned stock-document models. Entities and relations marked
 `future` are design requirements; they are not migrations that exist yet. `Warehouse`,
-`ProductCategory`, `Part`, and `InboundReceipt` are implemented.
+`ProductCategory`, `Part`, `InboundReceipt`, and `InboundReceiptItem` are implemented.
 
 `accounts_user` represents the existing `AUTH_USER_MODEL` (`accounts.User`) referenced through
 Django's `settings.AUTH_USER_MODEL`.
@@ -25,8 +25,8 @@ erDiagram
     product_categories ||--o{ product_categories : "parent of (PROTECT)"
     product_categories ||--o{ parts : "classifies (PROTECT)"
     warehouses ||--o{ inbound_receipts : "destination for (PROTECT)"
-    inbound_receipts ||--o{ stock_document_lines : "contains (future)"
-    parts ||--o{ stock_document_lines : "referenced by (future, PROTECT)"
+    inbound_receipts ||--o{ inbound_receipt_items : "contains (CASCADE)"
+    parts ||--o{ inbound_receipt_items : "referenced by (PROTECT)"
 
     accounts_user {
         bigint id PK
@@ -76,11 +76,12 @@ erDiagram
         datetime updated_at
     }
 
-    stock_document_lines {
+    inbound_receipt_items {
         bigint id PK
-        bigint document_id FK "future"
-        bigint part_id FK "future, PROTECT"
-        decimal quantity
+        bigint inbound_receipt_id FK "inbound_receipts.id, CASCADE"
+        bigint part_id FK "parts.id, PROTECT"
+        decimal quantity "max 14,3, > 0"
+        decimal unit_price "max 14,2, >= 0"
     }
 ```
 
@@ -159,6 +160,19 @@ Constraints:
 Indexes `rec_status_date_idx` and `rec_wh_status_idx` cover `(status, date)` and
 `(warehouse, status)` for listing and operational filters.
 
+### 3.5 `inbound_receipt_items`
+
+| Field | Definition | Constraints and notes |
+| --- | --- | --- |
+| `id` | `BigAutoField` | Primary key |
+| `inbound_receipt_id` | FK to `inbound_receipts.id` | Not null, `CASCADE`, related `items` |
+| `part_id` | FK to `parts.id` | Not null, `PROTECT`, related `inbound_receipt_items` |
+| `quantity` | `DecimalField(max_digits=14, decimal_places=3)` | Positive; `rec_item_qty_positive` |
+| `unit_price` | `DecimalField(max_digits=14, decimal_places=2)` | Non-negative; `rec_item_price_nonnegative` |
+
+`line_total` is derived as `quantity * unit_price`, quantized to two decimal places with
+`ROUND_HALF_UP`. The receipt `total` is the sum of its line totals. Totals are not persisted.
+
 ## 4. Relationships and Future Contract
 
 | Relation | Cardinality | Delete rule | Purpose |
@@ -167,14 +181,14 @@ Indexes `rec_status_date_idx` and `rec_wh_status_idx` cover `(status, date)` and
 | `product_categories` → `product_categories` | 1:N | `PROTECT` | Optional parent/child category hierarchy. |
 | `product_categories` → `parts` | 1:N | `PROTECT` | Classifies parts under a category. |
 | `warehouses` → `inbound_receipts` | 1:N | `PROTECT` | Destination warehouse for inbound receipts. |
-| `parts` → `stock_document_lines` (future) | 1:N | `PROTECT` | Line references the part. |
-| `inbound_receipts` → `stock_document_lines` (future) | 1:N | Composition | Receipt owns its future lines. |
+| `inbound_receipts` → `inbound_receipt_items` | 1:N | `CASCADE` | Receipt owns its line items. |
+| `parts` → `inbound_receipt_items` | 1:N | `PROTECT` | Line item references the part. |
 
-`inbound_receipts` is implemented as the inbound document header; line items and stock posting
-remain future work, as do outbound documents. Future transitions must keep the warehouse FK on
-the document and the part FK on lines protected; no master-data FK may use `CASCADE`. Documents
-may snapshot display labels for historical rendering, but protected master-data FKs remain the
-source of truth.
+`inbound_receipts` is implemented as the inbound document header and `inbound_receipt_items` as
+its line items; stock posting and outbound documents remain future work. Future transitions must
+keep the warehouse FK on the document and the part FK on lines protected; no master-data FK may
+use `CASCADE`. Documents may snapshot display labels for historical rendering, but protected
+master-data FKs remain the source of truth.
 
 ## 5. Lifecycle and Read Semantics
 
@@ -193,7 +207,9 @@ source of truth.
 - `backend/app/inventory/migrations/0001_initial.py`
 - `backend/app/inventory/migrations/0002_part.py`
 - `backend/app/inventory/migrations/0003_inboundreceipt.py`
+- `backend/app/inventory/migrations/0004_inboundreceiptitem.py`
 - Issue #213: https://github.com/AirPart/airpart-backend/issues/213
 - Issue #214: https://github.com/AirPart/airpart-backend/issues/214
 - Issue #243: https://github.com/AirPart/airpart-backend/issues/243
 - Issue #245: https://github.com/AirPart/airpart-backend/issues/245
+- Issue #246: https://github.com/AirPart/airpart-backend/issues/246

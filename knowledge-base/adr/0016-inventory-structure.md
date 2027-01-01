@@ -215,3 +215,34 @@ work.
 5. **Migration and ERD.** Reversible migration `0003_inboundreceipt` adds `inventory_inboundreceipt`;
    the inventory ERD marks `inbound_receipts` as implemented while line items and outbound
    documents remain future work.
+
+## 13. Amendments / Updates [2027-01-01 / #246]
+
+### Inbound receipt line items, quantities, unit prices, and totals
+
+Inbound receipt item rows are implemented as `InboundReceiptItem` in `app.inventory`. A generic
+shared `stock_document_lines` abstraction remains future work for outbound documents and other
+stock documents.
+
+1. **Line fields.** `InboundReceiptItem` stores `inbound_receipt` (FK to `InboundReceipt`,
+   `on_delete=CASCADE`, related name `items`), `part` (FK to `Part`, `on_delete=PROTECT`, related
+   name `inbound_receipt_items`), `quantity` (`DecimalField(max_digits=14, decimal_places=3)`),
+   and `unit_price` (`DecimalField(max_digits=14, decimal_places=2)`). The header owns its items
+   as a composition; deleting a receipt removes its items, while deleting a referenced part is
+   blocked.
+2. **Numeric rules.** `quantity` must be positive (`> 0`) and `unit_price` must be non-negative
+   (`>= 0`). Both values must be finite decimals; database check constraints mirror the service
+   validation. Quantities use three decimal places to support `pcs`, `kg`, and `meters`.
+3. **Totals.** `line_total` is derived as `quantity * unit_price`, quantized to two decimal
+   places with `ROUND_HALF_UP`. The document `total` is the sum of its line totals quantized to
+   two decimal places. Totals are not stored, avoiding drift when lines change.
+4. **Validation and atomicity.** The service requires a non-empty item list, resolves a saved
+   active `Part` for each row, validates finite decimal values and model constraints, and creates
+   the header and all items inside one transaction. Any invalid row rolls back the whole receipt.
+5. **API and UI contract.** The API response exposes `items` (`part`, `part_name`, `part_sku`,
+   `quantity`, `unit_price`, `line_total`) and `total`; creation accepts an `items` list.
+   `GET /api/inbound-receipts/` still requires `inventory:view`; creation still requires
+   `inventory:manage`.
+6. **Migration and ERD.** Reversible migration `0004_inboundreceiptitem` adds
+   `inventory_inboundreceiptitem`; the inventory ERD reflects the implemented line-items relation
+   and derived totals.
